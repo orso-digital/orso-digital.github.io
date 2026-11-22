@@ -780,6 +780,7 @@ function allItemNames(){const s=new Set();S.suppliers.forEach(p=>Object.keys(p.p
 
 /* ============ ניווט ============ */
 const ICONS={
+ users:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/></svg>',
  home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
  list:'<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
  truck:'<svg viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
@@ -787,8 +788,8 @@ const ICONS={
  cog:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
 };
 ICONS.cal='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>';
-const TABS=[["home","סקירה"],["ledger","תנועות"],["suppliers","ספקים"],["goods","סחורה"],["events","חגים"],["settings","קבועות"]];
-const TICON={home:"home",ledger:"list",suppliers:"truck",goods:"flower",events:"cal",settings:"cog"};
+const TABS=[["home","סקירה"],["ledger","תנועות"],["suppliers","ספקים"],["goods","סחורה"],["events","חגים"],["club","לקוחות"],["settings","עוד"]];
+const TICON={home:"home",ledger:"list",suppliers:"truck",goods:"flower",events:"cal",club:"users",settings:"cog"};
 let tab="home";
 let ui={period:"week",pMonth:"",pYear:0,cFrom:"",cTo:"",week:weekStart(today()),cmpMonth:new Date().getMonth(),cmpYear:new Date().getFullYear(),
   f:{type:"all",method:"",supplier:"",cat:"",from:addDays(today(),-30),to:today(),q:""},
@@ -848,14 +849,14 @@ addEventListener("resize",()=>movePill());
 document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b){tab=b.dataset.tab;render();window.scrollTo(0,0)}});
 document.getElementById("fab").onclick=()=>quickAdd();
 
-const PH={home:["סקירה","מה נכנס, מה יצא ומה נשאר"],ledger:["הכנסות והוצאות","סינון לפי אמצעי תשלום, ספק ותאריכים"],suppliers:["ספקים ותעודות משלוח","מחירונים, תעודות פתוחות ותשלומים"],goods:["מעקב סחורה","כמויות לפי פרח, תקופה מול תקופה"],events:["חגים ואירועים","סיכום, עובדים, השוואת ספקים ולקחים לכל חג"],settings:["הוצאות קבועות וגיבוי","נרשמות אוטומטית כל חודש"]};
+const PH={home:["סקירה","מה נכנס, מה יצא ומה נשאר"],ledger:["הכנסות והוצאות","סינון לפי אמצעי תשלום, ספק ותאריכים"],suppliers:["ספקים ותעודות משלוח","מחירונים, תעודות פתוחות ותשלומים"],goods:["מעקב סחורה","דוח לפי ספקים, מחשבון לענף והשוואת תקופות"],events:["חגים ואירועים","סיכום, עובדים, השוואת ספקים ולקחים לכל חג"],club:["מועדון לקוחות","ימי הולדת, תאריכים חשובים והודעות בוואטסאפ"],settings:["עובדים, קבועות והגדרות","מקדמות לעובדים, הוצאות קבועות, מע״מ וגיבוי"]};
 // פתיחה תמיד מראש הדף (גם אחרי רענון ואחרי טעינת הנתונים)
 try{history.scrollRestoration="manual"}catch(_){}
 let _firstPaint=0;const toTop=()=>{try{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}catch(_){}};
 addEventListener("pageshow",toTop);addEventListener("load",()=>{toTop();setTimeout(toTop,150)});
 function render(){if(_firstPaint<3){_firstPaint++;requestAnimationFrame(toTop)}renderTabs();if(!FB.cfg||FB.ref){document.getElementById("fab").style.display="";document.body.classList.remove("no-fab")}const a=document.getElementById("app");
   document.getElementById("hdate").textContent=new Date().toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-  a.innerHTML=`<div class="pagehead"><div><h2>${PH[tab][0]}</h2><div class="sub">${PH[tab][1]}</div></div></div>`+({home:vHome,ledger:vLedger,suppliers:vSuppliers,goods:vGoods,events:vEvents,settings:vSettings})[tab]();}
+  a.innerHTML=`<div class="pagehead"><div><h2>${PH[tab][0]}</h2><div class="sub">${PH[tab][1]}</div></div></div>`+({home:vHome,ledger:vLedger,suppliers:vSuppliers,goods:vGoods,events:vEvents,club:vClub,settings:vSettings})[tab]();}
 
 
 const EI={ok:'<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',list:'<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',truck:'<svg viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>',doc:'<svg viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',flower:'<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="2.5"/><path d="M12 11.5V21M12 17c-2-2-4-2-5-1"/></svg>',cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'};
@@ -932,12 +933,12 @@ async function vatAutoCheck(){
 function vatCard(){
   if(!vatOn())return "";
   const [a,b,lab]=vatPeriodRange(),v=vatSummary(a,b);
-  if(!v.out&&!v.inp)return "";
   return `<h2>מע״מ · ${lab} ${a.slice(0,4)}</h2><div class="card"><div class="tbl"><table>
    <tr><td>מע״מ על הכנסות (עסקאות)</td><td class="n neg">${money(v.out)}</td></tr>
    <tr><td>מע״מ על קניות והוצאות (תשומות)</td><td class="n pos">${money(v.inp)}</td></tr>
    <tr><td><b>${v.due>=0?"מע״מ לתשלום":"מע״מ להחזר"}</b></td><td class="n ${v.due>=0?"neg":"pos"}"><b>${money(Math.abs(v.due))}</b></td></tr></table></div>
-   <p class="muted" style="font-size:12.5px;margin:8px 0 0">הערכה לפי הרישומים במערכת לתקופת הדיווח ה${VS().period==1?"חודשית":"דו־חודשית"}. לא מחליף את רואה החשבון.</p></div>`;
+   <p class="muted" style="font-size:12.5px;margin:8px 0 0">הערכה לפי הרישומים במערכת לתקופת הדיווח ה${VS().period==1?"חודשית":"דו־חודשית"}. לא מחליף את רואה החשבון.</p>
+   <button class="btn-s" style="margin-top:10px" onclick="ui.vatOpen=!ui.vatOpen;render()">${ui.vatOpen?"הסתרת הפירוט":"פירוט חודשי ודו־חודשי"}</button>${ui.vatOpen?vatReport():""}</div>`;
 }
 function methodBreak(a,b){
   const L=ledger(a,b);const rows=METHODS.map(m=>{const i=L.filter(r=>r.method===m&&r.type==="income").reduce((x,r)=>x+r.amount,0),e=L.filter(r=>r.method===m&&r.type==="expense").reduce((x,r)=>x+r.amount,0);return [m,i,e]}).filter(r=>r[1]||r[2]);
@@ -959,11 +960,13 @@ function vHome(){
   const yrs=[];for(let i=now.getFullYear();i>=now.getFullYear()-5;i--)yrs.push(i);
   return `
   ${onboard()}
+  ${clubReminders()}
   ${periodBar()}
   ${statBlock(s)}
   ${(ui.period||"week")==="week"?`<h2>החודש (${MONTHS[now.getMonth()]})</h2>${statBlock(m)}`:""}
   ${methodBreak(ws,we)}
   ${vatCard()}
+  ${homeExtras()}
   <h2>חובות פתוחים לספקים</h2>
   <div class="card">${open.length?`<div class="list">${Object.entries(debt).sort((a,b)=>b[1]-a[1]).map(([id,v])=>`<div class="it"><div class="main"><div class="t">${esc(supName(id))}</div><div class="s">${open.filter(n=>n.supplierId===id).length} תעודות פתוחות</div></div><span class="amt neg">${money(v)}</span></div>`).join("")}
    <div class="it total"><div class="main"><div class="t">סה״כ לתשלום</div></div><span class="amt neg">${money(debtTot)}</span></div></div>`:emptyState("ok","אין חובות פתוחים","כל התעודות שולמו")}</div>
@@ -1041,7 +1044,8 @@ function vSuppliers(){
 }
 
 /* ============ סחורה / כמויות ============ */
-function vGoods(){
+function vGoods(){return vGoodsReport()+vFlowerCalc()+`<h2>השוואת תקופות</h2>`+vGoodsCmp()}
+function vGoodsCmp(){
   const g=ui.g;const A=qtyByItem(g.aFrom,g.aTo,g.supplier),B=qtyByItem(g.bFrom,g.bTo,g.supplier);
   const names=[...new Set([...Object.keys(A),...Object.keys(B)])].sort((x,y)=>((A[y]||{}).qty||0)-((A[x]||{}).qty||0));
   const per=S.periods.slice().sort((a,b)=>b.from.localeCompare(a.from));
@@ -1184,8 +1188,306 @@ async function delEvent(id){if(!await ask("למחוק את החג וכל מה ש
 function pickPeriod(w,id){const p=S.periods.find(x=>x.id===id);if(!p)return;if(w==="a"){ui.g.aFrom=p.from;ui.g.aTo=p.to}else{ui.g.bFrom=p.from;ui.g.bTo=p.to}render()}
 async function delPeriod(id){if(!await ask("למחוק את התקופה?"))return;S.periods=S.periods.filter(p=>p.id!==id);save();render()}
 
+/* ============ תוספות: דוח סחורה לפי ספקים, מחשבון לענף, מועדון לקוחות, מקדמות, פירוט מע״מ ============ */
+function arr(k){if(!Array.isArray(S[k]))S[k]=[];return S[k]}
+function thisMonth(){return today().slice(0,8)+"01"}
+function monthRange(m){const d=pd(m);return [iso(new Date(d.getFullYear(),d.getMonth(),1)),iso(new Date(d.getFullYear(),d.getMonth()+1,0))]}
+function monthLabel(m){const d=pd(m);return MONTHS[d.getMonth()]+" "+d.getFullYear()}
+function shiftMonth(m,dir){const d=pd(m);return iso(new Date(d.getFullYear(),d.getMonth()+dir,1))}
+function navBar(label,prev,next,isNow,nowJs){
+  return `<div class="weeknav"><button aria-label="הקודם" onclick="${prev}"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><b>${label}</b><button aria-label="הבא" onclick="${next}"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+  ${isNow?"":`<div class="today"><button class="btn-x btn-s" onclick="${nowJs}">חזרה להיום</button></div>`}`}
+async function xlsxReady(){if(!window.XLSX)await loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js")}
+
+/* ---------- 1. דוח סחורה לפי ספקים (שבועי / חודשי) ---------- */
+function GR(){return ui.gr||(ui.gr={mode:"week",week:weekStart(today()),month:thisMonth()})}
+function grRange(){const g=GR();return g.mode==="week"?[g.week,addDays(g.week,6)]:monthRange(g.month)}
+function grShift(dir){const g=GR();if(g.mode==="week")g.week=addDays(g.week,7*dir);else g.month=shiftMonth(g.month,dir);render()}
+function grNow(){const g=GR();g.week=weekStart(today());g.month=thisMonth();render()}
+function grSupName(id){return id==="_"?"ללא ספק":supName(id)}
+function grData(from,to){
+  const by={};
+  for(const n of S.notes){
+    if(n.date<from||n.date>to)continue;
+    const k=n.supplierId||"_";
+    const o=by[k]=by[k]||{id:k,notes:0,vat:0,total:0,items:{},lump:0,lumpN:0};
+    o.notes++;o.total+=noteTotal(n);o.vat+=noteVat(n);
+    if(n.mode==="items"){
+      for(const i of n.items||[]){const nm=(i.name||"").trim();if(!nm)continue;
+        const it=o.items[nm]=o.items[nm]||{qty:0,cost:0};it.qty+=+i.qty||0;it.cost+=(+i.qty||0)*(+i.price||0)}
+    }else{o.lump+=noteBase(n);o.lumpN++}
+  }
+  return Object.values(by).map(o=>({...o,total:r2(o.total),vat:r2(o.vat),before:r2(o.total-o.vat),
+    qty:Object.values(o.items).reduce((a,x)=>a+x.qty,0),types:Object.keys(o.items).length})).sort((a,b)=>b.total-a.total);
+}
+function goodsRows(a,b){
+  const R=[];
+  grData(a,b).forEach(o=>{const nm=grSupName(o.id);
+    Object.entries(o.items).sort((x,y)=>y[1].qty-x[1].qty).forEach(([k,it])=>R.push([nm,k,it.qty,r2(it.cost)]));
+    if(o.lumpN)R.push([nm,`${o.lumpN} תעודות בסכום כולל (בלי פירוט)`,"",r2(o.lump)]);
+    R.push([nm,"סה״כ לספק (כולל מע״מ)","",o.total])});
+  return R;
+}
+function vGoodsReport(){
+  const g=GR(),[a,b]=grRange(),D=grData(a,b);
+  const tot=D.reduce((x,o)=>x+o.total,0),nN=D.reduce((x,o)=>x+o.notes,0);
+  const isNow=g.mode==="week"?g.week===weekStart(today()):g.month===thisMonth();
+  const lab=g.mode==="week"?(isNow?"השבוע · ":"")+fmtD(a)+" – "+fmtD(b):monthLabel(g.month);
+  return `<h2>דוח סחורה לפי ספקים</h2>
+  <div class="seg" style="margin-bottom:10px"><button class="${g.mode==="week"?"on":""}" style="flex:1" onclick="GR().mode='week';render()">שבועי</button><button class="${g.mode==="month"?"on":""}" style="flex:1" onclick="GR().mode='month';render()">חודשי</button></div>
+  ${navBar(lab,"grShift(-1)","grShift(1)",isNow,"grNow()")}
+  <div class="grid g2">${st("out","buy","סה״כ סחורה",money(tot))}${st("","net","ספקים · תעודות",D.length+" · "+nN)}</div>
+  ${D.length?D.map(o=>`<div class="card">
+    <div class="row between" style="align-items:flex-start;flex-wrap:nowrap"><div><div style="font-weight:700;font-size:16px">${esc(grSupName(o.id))}</div>
+      <div class="muted" style="font-size:12.5px">${o.notes} תעודות${o.types?` · ${o.types} סוגי פרחים · ${o.qty.toLocaleString("he-IL")} חבילות`:""}</div></div>
+      <div style="text-align:left"><div class="amt neg">${money(o.total)}</div>${o.vat?`<div class="muted" style="font-size:12px">לפני מע״מ ${money(o.before)}</div>`:""}</div></div>
+    ${o.types?`<div class="tbl" style="margin-top:8px"><table><tr><th>סוג פרח</th><th>כמות</th><th>עלות</th></tr>
+      ${Object.entries(o.items).sort((x,y)=>y[1].qty-x[1].qty).map(([k,it])=>`<tr><td>${esc(k)}</td><td class="n">${it.qty.toLocaleString("he-IL")}</td><td class="n">${money(it.cost)}</td></tr>`).join("")}</table></div>`:""}
+    ${o.lumpN?`<p class="muted" style="font-size:12.5px;margin:8px 0 0">${o.lumpN} תעודות הוזנו בסכום כולל, בלי פירוט פרחים (${money(o.lump)})</p>`:""}
+  </div>`).join("")+`<button style="width:100%;margin-bottom:12px" onclick="exportGoodsReport()">${XL_IC} ייצוא הדוח לאקסל</button>`
+  :`<div class="card">${emptyState("truck","לא נלקחה סחורה בתקופה הזו","הדוח נבנה מתעודות המשלוח. כדי לראות סוגי פרחים וכמויות, הזן תעודות במצב \"פריט פריט\"")}</div>`}`;
+}
+async function exportGoodsReport(){
+  try{await xlsxReady()}catch(e){return toast("אין חיבור לאינטרנט, נסה שוב")}
+  const [a,b]=grRange(),X=XLSX,wb=X.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
+  const ws=X.utils.aoa_to_sheet([["ספק","סוג פרח","כמות","עלות"],...goodsRows(a,b)]);
+  ws["!cols"]=[{wch:18},{wch:30},{wch:10},{wch:14}];ws["!views"]=[{RTL:true}];
+  X.utils.book_append_sheet(wb,ws,"סחורה לפי ספק");
+  const out=X.write(wb,{bookType:"xlsx",type:"array"});
+  await saveFile(`דוח סחורה ${a} עד ${b}.xlsx`,new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+}
+
+/* ---------- 2. מחשבון עלות לענף ---------- */
+function FC(){return ui.fc||(ui.fc={id:"",name:"",price:"",stems:"",vat:"incl"})}
+function fcCalc(price,stems,vat){const r=rateAt(today())/100;price=+price||0;stems=+stems||0;
+  const before=vat==="incl"?price/(1+r):price,after=vat==="incl"?price:price*(1+r);
+  return {before,after,sb:stems?before/stems:0,sa:stems?after/stems:0,r}}
+function fcOut(c){
+  if(!c.before)return `<p class="muted" style="font-size:13px;margin:10px 0 0">ממלאים מחיר חבילה וכמות ענפים, והחישוב מופיע כאן מיד.</p>`;
+  return `<div class="tbl" style="margin-top:10px"><table><tr><th></th><th>לפני מע״מ</th><th>כולל מע״מ</th></tr>
+   <tr><td><b>ענף אחד</b></td><td class="n">${c.sb?money(c.sb):"—"}</td><td class="n"><b>${c.sa?money(c.sa):"—"}</b></td></tr>
+   <tr><td>חבילה</td><td class="n">${money(c.before)}</td><td class="n">${money(c.after)}</td></tr></table></div>
+   <p class="muted" style="font-size:12px;margin:6px 0 0">לפי מע״מ ${Math.round(c.r*1000)/10}%${c.sb?"":" · הוסף כמות ענפים כדי לראות מחיר לענף"}</p>`}
+function fcUpd(){const f=FC(),el=document.getElementById("fcOut");if(el)el.innerHTML=fcOut(fcCalc(f.price,f.stems,f.vat))}
+function vFlowerCalc(){
+  const f=FC(),c=fcCalc(f.price,f.stems,f.vat),list=arr("flowers").slice().sort((a,b)=>a.name.localeCompare(b.name,"he"));
+  return `<h2>מחשבון עלות לענף</h2>
+  <div class="card" id="fcCard">
+   <label for="fcN">סוג פרח</label><input id="fcN" list="fcDL" value="${esc(f.name)}" placeholder="למשל: ורד אדום" oninput="FC().name=this.value">
+   <datalist id="fcDL">${allItemNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+   <div class="grid g2"><div><label for="fcP">מחיר חבילה (₪)</label><input id="fcP" type="number" inputmode="decimal" step="0.01" min="0" value="${f.price}" oninput="FC().price=this.value;fcUpd()"></div>
+   <div><label for="fcS">ענפים בחבילה</label><input id="fcS" type="number" inputmode="numeric" min="1" value="${f.stems}" oninput="FC().stems=this.value;fcUpd()"></div></div>
+   <label>המחיר שהזנתי הוא</label>
+   <div class="seg"><button class="${f.vat==="incl"?"on":""}" style="flex:1" onclick="FC().vat='incl';render()">כולל מע״מ</button><button class="${f.vat==="plus"?"on":""}" style="flex:1" onclick="FC().vat='plus';render()">לפני מע״מ</button></div>
+   <div id="fcOut">${fcOut(c)}</div>
+   <div class="row" style="margin-top:12px"><button class="btn-p" onclick="saveFlower()">${f.id?"עדכון":"שמירה ברשימה"}</button>${f.id?`<button onclick="ui.fc=null;render()">ביטול</button><button class="btn-x" style="margin-inline-start:auto;color:var(--red)" onclick="delFlower('${f.id}')">מחיקה</button>`:""}</div>
+  </div>
+  ${list.length?`<div class="card"><div class="tbl"><table><tr><th>פרח</th><th>לענף לפני מע״מ</th><th>לענף כולל מע״מ</th></tr>
+   ${list.map(x=>{const k=fcCalc(x.price,x.stems,x.vat);return `<tr style="cursor:pointer" onclick="editFlower('${x.id}')"><td>${esc(x.name)}<div class="muted" style="font-size:12px">${money(x.price)} ${x.vat==="incl"?"כולל":"לפני"} מע״מ · ${x.stems} ענפים</div></td><td class="n">${money(k.sb)}</td><td class="n"><b>${money(k.sa)}</b></td></tr>`}).join("")}</table></div>
+   <p class="muted" style="font-size:12px;margin:8px 0 0">לחיצה על פרח פותחת אותו לעריכה.</p></div>`:""}`;
+}
+function saveFlower(){
+  const f=FC(),name=(f.name||"").trim();
+  if(!name)return toast("נא למלא סוג פרח");if(!(+f.price>0))return toast("נא למלא מחיר חבילה");if(!(+f.stems>0))return toast("נא למלא כמות ענפים");
+  const L=arr("flowers"),rec={id:f.id||uid(),name,price:+f.price,stems:+f.stems,vat:f.vat,at:today()};
+  let i=L.findIndex(x=>x.id===rec.id);if(i<0)i=L.findIndex(x=>x.name===name);
+  if(i>=0)L[i]={...rec,id:L[i].id};else L.push(rec);
+  ui.fc=null;save();render();toast("נשמר ברשימה");
+}
+function editFlower(id){const x=arr("flowers").find(y=>y.id===id);if(!x)return;ui.fc={id:x.id,name:x.name,price:x.price,stems:x.stems,vat:x.vat};render();
+  setTimeout(()=>{const e=document.getElementById("fcCard");if(e)e.scrollIntoView({block:"center",behavior:"smooth"})},60)}
+async function delFlower(id){if(!await ask("למחוק את הפרח מהרשימה?"))return;S.flowers=arr("flowers").filter(x=>x.id!==id);ui.fc=null;save();render()}
+
+/* ---------- 3. מועדון לקוחות בוואטסאפ ---------- */
+function CL(){const c=S.club||(S.club={});if(!c.days)c.days=7;if(!c.sent)c.sent={};if(!c.tpl)c.tpl={};return c}
+function clubDefTpl(k){return {birthday:"היי {שם}, מזל טוב ליום ההולדת! 🎉 מאחלים לך שנה פורחת. מחכים לך בהפרח בגני 💐",
+  anniversary:"היי {שם}, יום נישואין שמח! 💐 רוצה שנכין זר מיוחד לכבוד היום?",
+  partner:"היי {שם}, יום ההולדת של {בן_זוג} מתקרב 🎂 רוצה שנכין זר מיוחד? מחכים לך בהפרח בגני",
+  other:"היי {שם}, {אירוע} מתקרב 💐 רוצה שנכין זר מיוחד?"}[k]}
+function clubTpl(k){return CL().tpl[k]||clubDefTpl(k)}
+function custDates(c){const r=[];
+  if(c.birthday)r.push({key:"birthday",tpl:"birthday",label:"יום הולדת",date:c.birthday});
+  if(c.anniversary)r.push({key:"anniversary",tpl:"anniversary",label:"יום נישואין",date:c.anniversary});
+  if(c.partnerBirthday)r.push({key:"partner",tpl:"partner",label:"יום הולדת ל"+(c.partnerName||"בן/בת הזוג"),date:c.partnerBirthday});
+  (c.dates||[]).forEach((d,i)=>d.date&&r.push({key:"o"+i,tpl:"other",label:d.label||"תאריך חשוב",date:d.date}));
+  return r}
+function nextOcc(ds,from){const [,m,d]=ds.split("-").map(Number),y0=pd(from).getFullYear();
+  const mk=y=>iso(new Date(y,m-1,Math.min(d,new Date(y,m,0).getDate())));let n=mk(y0);if(n<from)n=mk(y0+1);return n}
+function daysBetween(a,b){return Math.round((pd(b)-pd(a))/864e5)}
+function upcoming(days){const t=today(),out=[];
+  for(const c of arr("customers"))for(const e of custDates(c)){const n=nextOcc(e.date,t),dd=daysBetween(t,n);if(dd<=days)out.push({c,e,next:n,dd,sentKey:c.id+"|"+e.key+"|"+n})}
+  return out.sort((a,b)=>a.dd-b.dd)}
+function fillTpl(tpl,c,e){return String(tpl||"").replace(/\{שם\}/g,(c.name||"").trim().split(/\s+/)[0]).replace(/\{בן_זוג\}/g,c.partnerName||"בן/בת הזוג").replace(/\{אירוע\}/g,e?e.label:"")}
+function phoneOk(p){return normPhone(p).length>=11}
+function waLink(phone,text){return "https://wa.me/"+normPhone(phone)+"?text="+encodeURIComponent(text)}
+function clubRow(u){
+  const ic=u.e.key==="anniversary"?"💍":u.e.tpl==="other"?"📅":"🎂";
+  const when=u.dd===0?"היום":u.dd===1?"מחר":"בעוד "+u.dd+" ימים",sent=CL().sent[u.sentKey];
+  const act=sent?`<span class="badge paid">נשלח ✓</span>`:u.c.consent&&phoneOk(u.c.phone)?`<button class="btn-s btn-g" onclick="event.stopPropagation();waDialog('${u.c.id}','${u.e.key}','${u.next}')">וואטסאפ</button>`:`<span class="badge open">${u.c.consent?"אין טלפון":"לא אישר הודעות"}</span>`;
+  return `<div class="it"><span class="av sup">${ic}</span><div class="main"><div class="t">${esc(u.c.name)}</div><div class="s">${esc(u.e.label)} · <b>${when}</b> (${fmtD(u.next)})</div></div>${act}</div>`}
+function clubReminders(){
+  const up=upcoming(CL().days).filter(u=>!CL().sent[u.sentKey]);if(!up.length)return "";
+  return `<h2>תזכורות מהמועדון</h2><div class="card list">${up.slice(0,4).map(clubRow).join("")}
+   ${up.length>4?`<div class="it click" onclick="tab='club';render()"><div class="main"><div class="t">ועוד ${up.length-4} תאריכים קרובים…</div></div></div>`:""}</div>`}
+function vClub(){
+  const c=CL(),L=arr("customers"),up=upcoming(c.days),ok=L.filter(x=>x.consent).length;
+  const list=L.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","he"));
+  const nextOf=x=>{const ds=custDates(x).map(e=>({e,n:nextOcc(e.date,today())})).sort((a,b)=>a.n.localeCompare(b.n))[0];return ds?ds.e.label+" · "+fmtD(ds.n):"אין תאריכים"};
+  return `<div class="row" style="gap:8px;margin-bottom:12px"><button class="btn-p" style="flex:1" onclick="custDialog()">+ לקוח</button><button style="flex:1" onclick="bcastDialog()">הודעה לכל המועדון</button></div>
+  <div class="grid g2">${st("","net","חברי מועדון",L.length)}${st("in","in","אישרו הודעות",ok)}</div>
+  <h2>תאריכים קרובים</h2>
+  <div class="chips" style="margin-bottom:8px">${[3,7,14,30].map(d=>`<span class="chip ${c.days===d?"on":""}" onclick="CL().days=${d};save();render()">${d} ימים</span>`).join("")}</div>
+  <div class="card">${up.length?`<div class="list">${up.map(clubRow).join("")}</div>`:emptyState("cal","אין תאריכים קרובים",`בטווח של ${c.days} הימים הקרובים`)}</div>
+  <h2>לקוחות</h2>
+  ${L.length>5?`<input placeholder="חיפוש לפי שם או טלפון" style="margin-bottom:10px" oninput="clubFilter(this.value)">`:""}
+  <div class="card list" id="custList">${list.length?list.map(x=>`<div class="it click cust-it" data-q="${esc((x.name||"")+" "+String(x.phone||"").replace(/\D/g,""))}" onclick="custDialog('${x.id}')"><span class="av">${esc((x.name||"?").trim()[0]||"?")}</span><div class="main"><div class="t">${esc(x.name)}</div><div class="s">${x.phone?`<bdi dir="ltr">${prettyPhone(x.phone)}</bdi> · `:""}${esc(nextOf(x))}</div></div>${x.consent?`<span class="badge paid">מאשר הודעות</span>`:`<span class="badge open">לא אישר</span>`}</div>`).join("")
+   :emptyState("list","המועדון עדיין ריק","מוסיפים לקוח עם ימי הולדת ותאריכים חשובים, והמערכת תזכיר לפני כל תאריך",`<button class="btn-p" onclick="custDialog()">+ לקוח ראשון</button>`)}</div>
+  <h2>נוסח ההודעות</h2>
+  <div class="card"><p class="muted" style="margin-top:0;font-size:12.5px">{שם} יוחלף בשם הלקוח, {בן_זוג} בשם בן/בת הזוג, {אירוע} בשם התאריך.</p>
+   ${[["birthday","יום הולדת"],["anniversary","יום נישואין"],["partner","יום הולדת לבן/בת הזוג"],["other","תאריך חשוב אחר"]].map(([k,l])=>`<label>${l}</label><textarea rows="2" onchange="CL().tpl['${k}']=this.value.trim();save()">${esc(clubTpl(k))}</textarea>`).join("")}
+   <p class="muted" style="font-size:12.5px;margin-bottom:0">ההודעות יוצאות מהוואטסאפ שלך, ורק ללקוחות שאישרו. כל לחיצה פותחת שיחה עם ההודעה כבר כתובה, ונשאר רק ללחוץ "שלח".</p></div>`;
+}
+function clubFilter(q){q=(q||"").trim();const qd=q.replace(/\D/g,"");document.querySelectorAll("#custList .cust-it").forEach(el=>{const t=el.dataset.q||"";el.style.display=!q||t.includes(q)||(qd&&t.includes(qd.replace(/^0/,"")))?"":"none"})}
+function custDialog(id){
+  const c=id?arr("customers").find(x=>x.id===id):null;ui.cd=JSON.parse(JSON.stringify((c&&c.dates)||[]));
+  openDlg(c?"עריכת לקוח":"לקוח חדש",`
+   <label for="cuN">שם</label><input id="cuN" value="${esc(c?c.name:"")}">
+   <label for="cuP">טלפון</label><input id="cuP" type="tel" inputmode="tel" style="direction:ltr;text-align:right" placeholder="050-0000000" value="${esc(c&&c.phone||"")}">
+   <div class="grid g2"><div><label for="cuB">יום הולדת</label><input id="cuB" type="date" value="${c&&c.birthday||""}"></div><div><label for="cuA">יום נישואין</label><input id="cuA" type="date" value="${c&&c.anniversary||""}"></div></div>
+   <div class="grid g2"><div><label for="cuPN">שם בן/בת הזוג</label><input id="cuPN" value="${esc(c&&c.partnerName||"")}"></div><div><label for="cuPB">יום הולדת בן/בת הזוג</label><input id="cuPB" type="date" value="${c&&c.partnerBirthday||""}"></div></div>
+   <label>תאריכים חשובים נוספים</label><div id="cuDates"></div><button class="btn-s" onclick="ui.cd.push({label:'',date:''});drawCD()">+ תאריך</button>
+   <label for="cuNote">הערות (לא חובה)</label><input id="cuNote" value="${esc(c&&c.note||"")}" placeholder="למשל: אוהבת פרחים לבנים">
+   <label class="vatchk"><input type="checkbox" id="cuOK" ${c&&c.consent?"checked":""}> הלקוח הסכים לקבל הודעות בוואטסאפ</label>
+   ${c&&c.consent&&c.consentAt?`<div class="muted" style="font-size:12px">אישר בתאריך ${fmtD(c.consentAt)}</div>`:""}`,
+   `<button class="btn-p" onclick="saveCust('${id||""}')">שמירה</button><button onclick="dlg.close()">ביטול</button>${c?`<button class="btn-x" style="margin-inline-start:auto;color:var(--red)" onclick="delCust('${id}')">מחיקה</button>`:""}`);
+  drawCD();
+}
+function drawCD(){const el=document.getElementById("cuDates");if(!el)return;
+  el.innerHTML=ui.cd.map((d,i)=>`<div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:nowrap"><input placeholder="למשל: יום הולדת לבת" style="flex:1.3;min-width:0" value="${esc(d.label)}" oninput="ui.cd[${i}].label=this.value"><input type="date" style="flex:1;min-width:0" value="${d.date}" onchange="ui.cd[${i}].date=this.value"><button class="btn-x" aria-label="הסרה" onclick="ui.cd.splice(${i},1);drawCD()">✕</button></div>`).join("")}
+function saveCust(id){
+  const name=v("cuN").trim(),phone=v("cuP").trim();if(!name)return toast("נא למלא שם");
+  if(phone&&!phoneOk(phone))return toast("מספר הטלפון לא תקין");
+  const L=arr("customers"),old=id?L.find(x=>x.id===id):null;
+  if(phone&&L.some(x=>x.id!==id&&x.phone&&normPhone(x.phone)===normPhone(phone)))return toast("כבר יש לקוח עם המספר הזה");
+  const consent=document.getElementById("cuOK").checked;
+  const rec={name,phone,birthday:v("cuB"),anniversary:v("cuA"),partnerName:v("cuPN").trim(),partnerBirthday:v("cuPB"),
+    dates:ui.cd.filter(d=>d.date).map(d=>({label:(d.label||"").trim(),date:d.date})),note:v("cuNote").trim(),
+    consent,consentAt:consent?((old&&old.consent&&old.consentAt)||today()):""};
+  if(old)Object.assign(old,rec);else L.push({id:uid(),since:today(),...rec});
+  save();dlg.close();render();toast(old?"הלקוח עודכן":"הלקוח נוסף למועדון");
+}
+async function delCust(id){if(!await ask("למחוק את הלקוח מהמועדון?"))return;S.customers=arr("customers").filter(x=>x.id!==id);save();dlg.close();render()}
+function waDialog(cid,ekey,next){
+  const c=arr("customers").find(x=>x.id===cid);if(!c)return;
+  if(!c.consent)return toast("הלקוח לא אישר לקבל הודעות");if(!phoneOk(c.phone))return toast("אין מספר טלפון תקין");
+  const e=custDates(c).find(x=>x.key===ekey);const text=fillTpl(clubTpl(e?e.tpl:"other"),c,e);
+  openDlg("הודעה ל"+esc(c.name),`<label for="waT">ההודעה (אפשר לשנות לפני השליחה)</label><textarea id="waT" rows="5">${esc(text)}</textarea>
+   <p class="muted" style="font-size:12.5px">ייפתח וואטסאפ עם ההודעה מוכנה. נשאר רק ללחוץ "שלח".</p>`,
+   `<button class="btn-g" onclick="sendWa('${cid}','${ekey}','${next}')">פתיחה בוואטסאפ</button><button onclick="dlg.close()">ביטול</button>`);
+}
+function sendWa(cid,ekey,next){const c=arr("customers").find(x=>x.id===cid);if(!c)return;const t=v("waT");if(!t.trim())return toast("נא לכתוב הודעה");
+  window.open(waLink(c.phone,t),"_blank");CL().sent[cid+"|"+ekey+"|"+next]=today();c.lastMsg=today();save();dlg.close();render()}
+function bcastDialog(){
+  const L=arr("customers").filter(x=>x.consent&&phoneOk(x.phone));if(!L.length)return toast("אין עדיין לקוחות שאישרו הודעות");
+  openDlg("הודעה לכל המועדון",`<label for="bcT">ההודעה ({שם} יוחלף בשם הלקוח)</label><textarea id="bcT" rows="4" oninput="ui.bcast=this.value">${esc(ui.bcast||"היי {שם}, ")}</textarea>
+   <p class="muted" style="font-size:12.5px">כל לחיצה על "שליחה" פותחת וואטסאפ עם הלקוח וההודעה כבר כתובה. שליחה אוטומטית לכולם בבת אחת דורשת שירות בתשלום, ולכן זה אחד אחד.</p>
+   <div class="list">${L.map(c=>`<div class="it"><div class="main"><div class="t">${esc(c.name)}</div><div class="s"><bdi dir="ltr">${prettyPhone(c.phone)}</bdi></div></div><button class="btn-s btn-g" onclick="bcSend('${c.id}',this)">שליחה</button></div>`).join("")}</div>`,
+   `<button onclick="dlg.close()">סגירה</button>`);
+}
+function bcSend(id,btn){const c=arr("customers").find(x=>x.id===id);const t=fillTpl(v("bcT"),c,null);if(!t.trim()||t.trim()===fillTpl("היי {שם},",c,null))return toast("נא לכתוב את ההודעה");
+  window.open(waLink(c.phone,t),"_blank");c.lastMsg=today();save();btn.textContent="נשלח ✓";btn.className="btn-s"}
+
+/* ---------- 5. עובדים ומקדמות ---------- */
+function AM(){return ui.am||(ui.am=thisMonth())}
+function staffName(id){const w=arr("staff").find(x=>x.id===id);return w?w.name:"עובד נמחק"}
+function staffDialog(id){
+  const w=id?arr("staff").find(x=>x.id===id):null;
+  openDlg(w?"עריכת עובד":"עובד חדש",`<label for="sfN">שם</label><input id="sfN" value="${esc(w?w.name:"")}">
+   <div class="grid g2"><div><label for="sfS">שכר חודשי (לא חובה)</label><input id="sfS" type="number" inputmode="decimal" min="0" value="${w&&w.salary||""}"></div>
+   <div><label for="sfP">טלפון (לא חובה)</label><input id="sfP" type="tel" inputmode="tel" style="direction:ltr;text-align:right" value="${esc(w&&w.phone||"")}"></div></div>
+   <p class="muted" style="font-size:12.5px">אם תזין שכר, המערכת תחשב כמה נשאר לשלם אחרי קיזוז המקדמות.</p>`,
+   `<button class="btn-p" onclick="saveStaff('${id||""}')">שמירה</button><button onclick="dlg.close()">ביטול</button>${w?`<button class="btn-x" style="margin-inline-start:auto;color:var(--red)" onclick="delStaff('${id}')">מחיקה</button>`:""}`);
+}
+function saveStaff(id){const n=v("sfN").trim();if(!n)return toast("נא למלא שם");
+  const L=arr("staff"),o=id?L.find(x=>x.id===id):null,rec={name:n,salary:+v("sfS")||0,phone:v("sfP").trim()};
+  if(o)Object.assign(o,rec);else L.push({id:uid(),since:today(),...rec});save();dlg.close();render();toast(o?"העובד עודכן":"העובד נוסף")}
+async function delStaff(id){const has=arr("adv").some(a=>a.staffId===id);
+  if(!await ask(has?"למחוק את העובד? גם המקדמות שלו יימחקו.":"למחוק את העובד?"))return;
+  S.staff=arr("staff").filter(x=>x.id!==id);S.adv=arr("adv").filter(a=>a.staffId!==id);save();dlg.close();render()}
+function advDialog(id,staffId){
+  const a=id?arr("adv").find(x=>x.id===id):null,W=arr("staff");if(!W.length){toast("קודם מוסיפים עובד");return staffDialog()}
+  const sid=a?a.staffId:(staffId||W[0].id);
+  openDlg(a?"עריכת מקדמה":"מקדמה חדשה",`<label for="adW">עובד</label><select id="adW">${W.map(w=>`<option value="${w.id}" ${w.id===sid?"selected":""}>${esc(w.name)}</option>`).join("")}</select>
+   <div class="grid g2"><div><label for="adA">סכום (₪)</label><input id="adA" type="number" inputmode="decimal" min="0" step="0.01" value="${a?a.amount:""}"></div><div><label for="adD">תאריך</label><input id="adD" type="date" value="${a?a.date:today()}"></div></div>
+   <label for="adM">אמצעי תשלום</label>${methodSel("adM",a?a.method:"מזומן")}
+   <label for="adN">הערה (לא חובה)</label><input id="adN" value="${esc(a&&a.note||"")}">
+   ${a&&a.settled?`<p class="muted" style="font-size:12.5px">קוזז מהשכר בתאריך ${fmtD(a.settled)} · <a href="#" onclick="event.preventDefault();unsettleAdv('${a.id}')">ביטול הקיזוז</a></p>`:""}`,
+   `<button class="btn-p" onclick="saveAdv('${id||""}')">שמירה</button><button onclick="dlg.close()">ביטול</button>${a?`<button class="btn-x" style="margin-inline-start:auto;color:var(--red)" onclick="delAdv('${id}')">מחיקה</button>`:""}`);
+}
+function saveAdv(id){const amt=+v("adA")||0;if(!(amt>0))return toast("נא למלא סכום");
+  const L=arr("adv"),o=id?L.find(x=>x.id===id):null,rec={staffId:v("adW"),amount:amt,date:v("adD")||today(),method:v("adM"),note:v("adN").trim()};
+  if(o)Object.assign(o,rec);else L.push({id:uid(),settled:"",...rec});save();dlg.close();render();toast(o?"המקדמה עודכנה":"המקדמה נרשמה")}
+async function delAdv(id){if(!await ask("למחוק את המקדמה?"))return;S.adv=arr("adv").filter(x=>x.id!==id);save();dlg.close();render()}
+function unsettleAdv(id){const a=arr("adv").find(x=>x.id===id);if(!a)return;a.settled="";a.settledFor="";save();dlg.close();render();toast("הקיזוז בוטל")}
+async function settleStaff(sid,me){
+  const L=arr("adv").filter(a=>a.staffId===sid&&!a.settled&&a.date<=me);if(!L.length)return;
+  const tot=L.reduce((x,a)=>x+a.amount,0);
+  if(!await ask(`לסמן ${money(tot)} של ${staffName(sid)} כמקוזז מהשכר?`))return;
+  L.forEach(a=>{a.settled=today();a.settledFor=me.slice(0,7)});save();render();toast("סומן כמקוזז");
+}
+function staffRows(m){const [ms,me]=monthRange(m),A=arr("adv");
+  return arr("staff").map(w=>{const mon=A.filter(a=>a.staffId===w.id&&a.date>=ms&&a.date<=me).sort((a,b)=>b.date.localeCompare(a.date));
+    return {w,mon,monT:mon.reduce((x,a)=>x+a.amount,0),open:A.filter(a=>a.staffId===w.id&&!a.settled&&a.date<=me).reduce((x,a)=>x+a.amount,0)}})}
+function vStaff(){
+  const m=AM(),[,me]=monthRange(m),W=arr("staff"),R=staffRows(m),isNow=m===thisMonth();
+  const totM=R.reduce((x,r)=>x+r.monT,0),totO=R.reduce((x,r)=>x+r.open,0);
+  return `<h2>עובדים ומקדמות</h2>
+  <div class="row" style="gap:8px;margin-bottom:10px"><button class="btn-p" style="flex:1" onclick="advDialog()">+ מקדמה</button><button style="flex:1" onclick="staffDialog()">+ עובד</button></div>
+  ${W.length?`${navBar(monthLabel(m),"ui.am=shiftMonth(AM(),-1);render()","ui.am=shiftMonth(AM(),1);render()",isNow,"ui.am=thisMonth();render()")}
+  <div class="grid g2">${st("out","out","מקדמות בחודש",money(totM))}${st("net","net","נשאר לקזז",money(totO))}</div>
+  ${R.map(r=>`<div class="card">
+    <div class="row between" style="align-items:flex-start;flex-wrap:nowrap"><div style="cursor:pointer" onclick="staffDialog('${r.w.id}')"><div style="font-weight:700;font-size:16px">${esc(r.w.name)}</div>
+      <div class="muted" style="font-size:12.5px">${r.w.salary?"שכר חודשי "+money(r.w.salary):"לא הוזן שכר · לחץ לעריכה"}</div></div>
+      <button class="btn-s" onclick="advDialog('','${r.w.id}')">+ מקדמה</button></div>
+    <div class="tbl" style="margin-top:8px"><table>
+      <tr><td>מקדמות ב${MONTHS[pd(m).getMonth()]} (${r.mon.length})</td><td class="n neg">${money(r.monT)}</td></tr>
+      <tr><td><b>נשאר לקזז מהשכר</b></td><td class="n"><b>${money(r.open)}</b></td></tr>
+      ${r.w.salary?`<tr><td>לתשלום אחרי קיזוז</td><td class="n pos"><b>${sMoney(r.w.salary-r.open)}</b></td></tr>`:""}</table></div>
+    ${r.mon.length?`<div class="list" style="margin-top:6px">${r.mon.map(a=>`<div class="it click" onclick="advDialog('${a.id}')"><div class="main"><div class="t">${money(a.amount)}</div><div class="s">${fmtD(a.date)}${a.method?" · "+esc(a.method):""}${a.note?" · "+esc(a.note):""}</div></div>${a.settled?`<span class="badge paid">קוזז</span>`:`<span class="badge open">לקיזוז</span>`}</div>`).join("")}</div>`:""}
+    ${r.open?`<button class="btn-g" style="width:100%;margin-top:10px" onclick="settleStaff('${r.w.id}','${me}')">קוזז מהשכר ✓</button>`:""}
+  </div>`).join("")}`
+  :`<div class="card">${emptyState("list","אין עדיין עובדים","מוסיפים עובד, ואז רושמים כל מקדמה שהוא לוקח",`<button class="btn-p" onclick="staffDialog()">+ עובד</button>`)}</div>`}`;
+}
+
+/* ---------- 6. תוספות למסך הסקירה ---------- */
+function homeExtras(){
+  let h="";const ws=weekStart(today()),G=grData(ws,addDays(ws,6));
+  if(G.length)h+=`<h2>סחורה השבוע לפי ספקים</h2><div class="card list click" onclick="tab='goods';GR().mode='week';GR().week=weekStart(today());render()">${G.slice(0,5).map(o=>`<div class="it"><span class="av sup">${SI.buy}</span><div class="main"><div class="t">${esc(grSupName(o.id))}</div><div class="s">${o.notes} תעודות${o.types?` · ${o.types} סוגי פרחים`:""}</div></div><span class="amt neg">${money(o.total)}</span></div>`).join("")}
+   <div class="it total"><div class="main"><div class="t">סה״כ השבוע</div></div><span class="amt neg">${money(G.reduce((a,o)=>a+o.total,0))}</span></div></div>`;
+  if(arr("staff").length){const R=staffRows(thisMonth()),mT=R.reduce((x,r)=>x+r.monT,0),open=R.reduce((x,r)=>x+r.open,0);
+    h+=`<h2>מקדמות לעובדים</h2><div class="card click" onclick="tab='settings';ui.am=thisMonth();render()"><div class="tbl"><table>
+     <tr><td>מקדמות ב${MONTHS[new Date().getMonth()]}</td><td class="n neg">${money(mT)}</td></tr>
+     <tr><td><b>נשאר לקזז מהשכר</b></td><td class="n"><b>${money(open)}</b></td></tr></table></div></div>`}
+  return h;
+}
+
+/* ---------- 4. פירוט מע״מ חודשי ודו־חודשי ---------- */
+function vatReport(){
+  const y=ui.vatY||+today().slice(0,4),cur=today().slice(0,7),yrs=[];for(let i=+today().slice(0,4);i>=+today().slice(0,4)-4;i--)yrs.push(i);
+  const M=[];for(let m=0;m<12;m++){const a=iso(new Date(y,m,1));if(a.slice(0,7)>cur)break;M.push({lab:MONTHS[m],...vatSummary(a,iso(new Date(y,m+1,0)))})}
+  const B=[];for(let m=0;m<12;m+=2){const a=iso(new Date(y,m,1));if(a.slice(0,7)>cur)break;B.push({lab:MONTHS[m]+"–"+MONTHS[m+1],...vatSummary(a,iso(new Date(y,m+2,0)))})}
+  const tr=r=>`<tr><td>${r.lab}</td><td class="n">${money(r.out)}</td><td class="n">${money(r.inp)}</td><td class="n ${r.due>=0?"neg":"pos"}"><b>${sMoney(r.due)}</b></td></tr>`;
+  const head=`<tr><th></th><th>עסקאות</th><th>תשומות</th><th>לתשלום</th></tr>`;
+  const sum=L=>{const o=L.reduce((a,r)=>a+r.out,0),i=L.reduce((a,r)=>a+r.inp,0);return `<tr><td><b>סה״כ</b></td><td class="n">${money(o)}</td><td class="n">${money(i)}</td><td class="n"><b>${sMoney(r2(o-i))}</b></td></tr>`};
+  return `<div style="margin-top:12px"><select onchange="ui.vatY=+this.value;render()">${yrs.map(v=>`<option ${v===y?"selected":""}>${v}</option>`).join("")}</select></div>
+   ${M.length?`<h3 style="margin:14px 0 6px">חודשי</h3><div class="tbl"><table>${head}${M.map(tr).join("")}${sum(M)}</table></div>
+   <h3 style="margin:14px 0 6px">דו־חודשי</h3><div class="tbl"><table>${head}${B.map(tr).join("")}${sum(B)}</table></div>
+   <p class="muted" style="font-size:12px;margin:6px 0 0">מינוס בעמודת "לתשלום" = החזר מע״מ.</p>`:`<p class="muted">אין נתונים לשנה הזו.</p>`}`;
+}
+
 /* ============ קבועות והגדרות ============ */
-function vSettings(){
+function vSettings(){return vStaff()+vSettingsBase()}
+function vSettingsBase(){
   const totM=S.fixed.filter(f=>!f.end||f.end>=today()).reduce((a,f)=>a+txGross({amount:f.amount,vat:f.vat}),0);
   return `
   <h2>הוצאות קבועות</h2>
@@ -1204,7 +1506,7 @@ function vSettings(){
    <p class="muted" style="font-size:12.5px;margin-bottom:0">המערכת בודקת פעם בשבוע אם שיעור המע״מ בישראל השתנה, ומעדכנת לבד. כל רישום מחושב לפי השיעור שהיה בתוקף בתאריך שלו, כך שרישומים ישנים לא משתנים. ${VS().checkedAt?"בדיקה אחרונה: "+fmtD(VS().checkedAt.slice(0,10))+".":""}</p>`:""}
   </div>
   <h2>ייצוא לאקסל</h2>
-  <div class="card"><p class="muted" style="margin-top:0;font-size:13.5px">קובץ מסודר עם גיליונות: סיכום חודשי, הכנסות והוצאות, פילוח לפי אמצעי תשלום, תעודות משלוח, פריטים, כמויות לפי פרח, חובות לספקים והוצאות קבועות.</p>
+  <div class="card"><p class="muted" style="margin-top:0;font-size:13.5px">קובץ מסודר עם גיליונות: סיכום חודשי, הכנסות והוצאות, פילוח לפי אמצעי תשלום, תעודות משלוח, פריטים, כמויות לפי פרח, סחורה לפי ספק, חובות לספקים, הוצאות קבועות, מקדמות לעובדים ומועדון לקוחות.</p>
    <button class="btn-p" onclick="excelDialog()">${XL_IC} ייצוא לאקסל</button></div>
   ${usersSection()}
   <h2>גיבוי</h2>
@@ -1297,6 +1599,10 @@ function buildWorkbook(from,to,returnWb){
   sheet("חובות לספקים",["ספק","תעודות פתוחות","סכום לתשלום"],Object.entries(deb).map(([id,[c,t]])=>[supName(id),c,t]),[2],[18,15,15],["סה״כ",open.length,open.reduce((a,n)=>a+noteTotal(n),0)]);
   // קבועות
   sheet("הוצאות קבועות",["שם","סכום חודשי","יום בחודש","אמצעי תשלום","מתאריך","עד תאריך"],S.fixed.map(f=>[f.name,txGross({amount:f.amount,vat:f.vat}),+f.day,f.method,f.start?dd(f.start):"",f.end?dd(f.end):""]),[1],[20,14,11,15,12,12],null,[4,5]);
+  sheet("סחורה לפי ספק",["ספק","סוג פרח","כמות","עלות"],goodsRows(from,to),[3],[18,30,10,14]);
+  {const AD=arr("adv").filter(a=>a.date>=from&&a.date<=to).sort((a,b)=>a.date.localeCompare(b.date));
+   if(arr("staff").length)sheet("מקדמות לעובדים",["תאריך","עובד","סכום","אמצעי תשלום","הערה","קוזז מהשכר"],AD.map(a=>[dd(a.date),staffName(a.staffId),a.amount,a.method||"",a.note||"",a.settled?"כן":"לא"]),[2],[12,16,13,15,24,12],["סה״כ","",AD.reduce((x,a)=>x+a.amount,0)],[0]);}
+  if(arr("customers").length)sheet("מועדון לקוחות",["שם","טלפון","יום הולדת","יום נישואין","בן/בת זוג","יום הולדת בן/בת זוג","תאריכים נוספים","מאשר הודעות"],arr("customers").map(c=>[c.name,c.phone?prettyPhone(c.phone):"",c.birthday?dd(c.birthday):"",c.anniversary?dd(c.anniversary):"",c.partnerName||"",c.partnerBirthday?dd(c.partnerBirthday):"",(c.dates||[]).map(x=>(x.label||"תאריך")+" "+fmtD(x.date)).join(", "),c.consent?"כן":"לא"]),[],[18,14,12,12,14,18,28,12],null,[2,3,5]);
   if(returnWb)return wb;
   return X.write(wb,{bookType:"xlsx",type:"array",cellDates:true});
 }
