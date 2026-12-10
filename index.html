@@ -1978,7 +1978,7 @@ function enhanceImage(blob){return new Promise(ok=>{const img=new Image();img.on
 const blobToB64=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(",")[1]);fr.readAsDataURL(b)});
 
 const AI_MODELS=["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite"];
-const SCAN_VER="16";
+const SCAN_VER="17";
 let _ai=null;
 async function geminiAI(){
   if(_ai)return _ai;
@@ -2020,7 +2020,7 @@ function noteConsistent(d){if(!d||!(d.items||[]).length&&!d.total)return false;c
 const logErr=(m,e)=>{(window.__scanErrs=window.__scanErrs||[]).push(m+": "+String(e&&e.message||e));console.warn(m,e)};
 // מהיר: מודל קל ומודל מדויק במקביל. אם הקל מחזיר תוצאה שהחשבון שלה מסתדר — לוקחים אותה מיד.
 // סריקה: תמונה אחת קטנה, מודל אחד בכל פעם, ומעבר אוטומטי למודל גיבוי אם יש עומס/תקלה — בלי שהמשתמש יצטרך לסרוק שוב
-const SCAN_MODELS=[["gemini-3.8-flash",40000],["gemini-3.6-flash",40000],["gemini-3.5-flash-lite",30000]];
+const SCAN_MODELS=[["gemini-3.8-flash",30000],["gemini-3.6-flash",25000],["gemini-3.5-flash-lite",20000]];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function scanStatus(t){const el=document.querySelector("#scanOut .scan-status");if(el&&el.childNodes[1])el.childNodes[1].textContent=" "+t+" "}
 async function readDirect(blob,mime){
@@ -2032,10 +2032,7 @@ async function readDirect(blob,mime){
     const [m,ms]=SCAN_MODELS[k];
     if(k>0)scanStatus(k===1?"עוד רגע, מנסה שוב…":"מנסה דרך נוספת…");
     try{
-      const d=await directGenerate(m,parts,ms);
-      if(noteConsistent(d)||k===SCAN_MODELS.length-1)return d;
-      if(!firstOk)firstOk=d;
-      if(k>=1)return firstOk; // לא מחכים יותר מדי: מחזירים את מה שיש, והמשתמש יבדוק
+      return await directGenerate(m,parts,ms); // התוצאה הראשונה שמגיעה — בלי לחכות לבדיקה כפולה
     }catch(e){
       last=e;logErr(m,e);const t=String(e&&e.message||e.code||"");
       if(/\b(400|401|403)\b|api key|permission|not been used|disabled/i.test(t)&&!/\b404\b/.test(t))throw e; // בעיית מפתח — אין טעם לנסות שוב
@@ -2116,11 +2113,12 @@ async function scanNote(inp){
   const t0=Date.now(),tick=setInterval(()=>{const el=document.getElementById("scanT");if(!el)return clearInterval(tick);el.textContent=Math.round((Date.now()-t0)/1000)+" שנ׳"},500);
   try{
     let blob=f,mime=f.type||"application/pdf";
-    if(!isPdf){blob=await resizeImage(f,1400);mime="image/jpeg"}
+    if(!isPdf){blob=await resizeImage(f,1280);mime="image/jpeg"}
     let d;
     if(FB.cfg)d=await readWithGemini(blob,mime);
     else{if(isPdf)throw {code:"pdf"};d=await readWithClaude(blob)}
     applyScan(d,isPdf?null:URL.createObjectURL(blob));
+    {const o=document.querySelector("#scanOut .scan-ok .muted");if(o)o.insertAdjacentHTML("beforeend",` · נקרא תוך ${Math.round((Date.now()-t0)/1000)} שנ׳`)}
   }catch(e){
     const c=e&&e.code;console.warn(e);
     const code=(String((e&&(e.message||e.code))||"").match(/\b(4\d\d|5\d\d)\b/)||[])[1]||(e&&e.code)||(e&&e.name)||"";
