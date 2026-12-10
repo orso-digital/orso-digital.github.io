@@ -1028,6 +1028,7 @@ function vSuppliers(){
   const sum=notes.reduce((a,n)=>a+noteTotal(n),0);
   return `
   <div class="row" style="margin-bottom:12px"><button class="btn-p" style="flex:1" onclick="noteDialog()">+ תעודת משלוח</button><button style="flex:1" onclick="supplierDialog()">+ ספק חדש</button></div>
+  ${vDebts()}
   <h2>ספקים</h2>
   <div class="card list">${S.suppliers.length?S.suppliers.map(s=>{const o=S.notes.filter(n=>n.supplierId===s.id&&n.status!=="paid");const d=o.reduce((a,n)=>a+noteTotal(n),0);
     return `<div class="it click" onclick="supplierDialog('${s.id}')"><span class="av sup">${esc(s.name.trim()[0]||"?")}</span><div class="main"><div class="t">${esc(s.name)}</div><div class="s">${Object.keys(s.prices||{}).length} פריטים במחירון${s.phone?" · "+esc(s.phone):""}</div></div>${d?`<span class="amt neg">${money(d)}</span>`:`<span class="badge paid">אין חוב</span>`}</div>`}).join(""):emptyState("truck","עוד אין ספקים","הוסף ספק עם המחירון שלו",`<button class="btn-p" onclick="supplierDialog()">+ ספק חדש</button>`)}</div>
@@ -1037,9 +1038,9 @@ function vSuppliers(){
     <label>ספק</label><select onchange="ui.noteF.supplier=this.value;render()"><option value="">כל הספקים</option>${S.suppliers.map(s=>`<option value="${s.id}" ${nf.supplier===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
     <div class="row between" style="margin-top:10px"><span class="muted">${notes.length} תעודות</span><b class="${nf.status==="open"&&sum>0?"neg":""}">סה״כ ${money(sum)}</b></div>
   </div>
-  <div class="card list">${notes.length?notes.map(n=>`<div class="it"><div class="main" onclick="noteDialog('${n.id}')" style="cursor:pointer"><div class="t">${esc(supName(n.supplierId))}${n.no?` <span class="muted" style="font-weight:400">· #${esc(n.no)}</span>`:""}</div>
+  <div class="card list" id="notesList">${notes.length?notes.map(n=>`<div class="it"><div class="main" onclick="noteDialog('${n.id}')" style="cursor:pointer"><div class="t">${esc(supName(n.supplierId))}${n.no?` <span class="muted" style="font-weight:400">· #${esc(n.no)}</span>`:""}</div>
       <div class="s">${fmtD(n.date)} · ${n.mode==="items"?n.items.length+" פריטים":"סכום כולל"} · ${n.status==="paid"?`<span class="badge paid">שולם ב${esc(n.paidMethod)} ${fmtD(n.paidDate)}</span>`:`<span class="badge open">פתוחה</span>`}</div></div>
-      <div style="text-align:left"><div class="amt neg">${money(noteTotal(n))}</div>${n.status!=="paid"?`<button class="btn-s" style="margin-top:4px" onclick="payDialog(['${n.id}'])">סמן שולם</button>`:""}</div></div>`).join(""):emptyState("doc","אין תעודות להצגה","",`<button class="btn-p" onclick="noteDialog()">+ תעודת משלוח</button>`)}</div>
+      <div style="text-align:left"><div class="amt neg">${money(noteTotal(n))}</div>${n.status!=="paid"?`<button class="btn-s" style="margin-top:4px" onclick="payDialog(['${n.id}'])">סמן שולם</button>`:`<button class="btn-x btn-s" style="margin-top:4px" onclick="unpayAsk('${n.id}')">ביטול תשלום</button>`}</div></div>`).join(""):emptyState("doc","אין תעודות להצגה","",`<button class="btn-p" onclick="noteDialog()">+ תעודת משלוח</button>`)}</div>
   ${nf.supplier&&nf.status==="open"&&notes.length>1?`<button class="btn-g" style="width:100%" onclick="payDialog(${JSON.stringify(notes.map(n=>n.id)).replace(/"/g,"'")})">סמן את כל ${notes.length} התעודות כשולמו (${money(sum)})</button>`:""}`;
 }
 
@@ -1770,12 +1771,39 @@ function saveNote(id){
 async function delNote(id){if(!await ask("למחוק את התעודה?"))return;S.notes=S.notes.filter(x=>x.id!==id);save();dlg.close();render()}
 
 function payDialog(ids){
-  const ns=ids.map(id=>S.notes.find(n=>n.id===id));const tot=ns.reduce((a,n)=>a+noteTotal(n),0);
-  openDlg("סימון תשלום לספק",`<p style="margin:10px 0">${ns.length>1?ns.length+" תעודות של ":"תעודה של "}<b>${esc(supName(ns[0].supplierId))}</b> · <b class="neg">${money(tot)}</b></p>
+  const ns=ids.map(id=>S.notes.find(n=>n.id===id)).filter(Boolean);if(!ns.length)return;const tot=ns.reduce((a,n)=>a+noteTotal(n),0);
+  const many=ns.length>1;
+  openDlg("סימון תשלום לספק",`<p style="margin:10px 0">${many?ns.length+" תעודות של ":"תעודה של "}<b>${esc(supName(ns[0].supplierId))}</b> · <b class="neg" id="pTot">${money(tot)}</b></p>
+   ${many?`<label>אילו תעודות שולמו?</label><div class="list" style="max-height:260px;overflow:auto;margin-bottom:6px">${ns.sort((a,b)=>a.date.localeCompare(b.date)).map(n=>`<label class="it" style="cursor:pointer;margin:0"><input type="checkbox" class="pCk" value="${n.id}" data-a="${noteTotal(n)}" checked onchange="payTot()" style="width:20px;height:20px;flex:none"><div class="main"><div class="t">${fmtD(n.date)}${n.no?" · #"+esc(n.no):""}</div></div><span class="amt">${money(noteTotal(n))}</span></label>`).join("")}</div>`:""}
    <label>באיזה אמצעי שולם?</label>${methodSel("pM","העברה בנקאית")}<label>תאריך תשלום</label><input id="pD" type="date" value="${today()}">`,
    `<button class="btn-g" onclick="markPaid(${JSON.stringify(ids).replace(/"/g,"'")})">סמן שולם</button><button onclick="dlg.close()">ביטול</button>`);
 }
-function markPaid(ids){const m=v("pM"),d=v("pD")||today();ids.forEach(id=>{const n=S.notes.find(x=>x.id===id);n.status="paid";n.paidMethod=m;n.paidDate=d});save();dlg.close();render();toast("סומן כשולם")}
+function payTot(){const c=[...document.querySelectorAll(".pCk:checked")];const el=document.getElementById("pTot");if(el)el.textContent=money(c.reduce((a,x)=>a+(+x.dataset.a||0),0))}
+function markPaid(ids){
+  const ck=document.querySelectorAll(".pCk");if(ck.length)ids=[...ck].filter(x=>x.checked).map(x=>x.value);
+  if(!ids.length)return toast("לא נבחרה אף תעודה");
+  const m=v("pM"),d=v("pD")||today();
+  ids.forEach(id=>{const n=S.notes.find(x=>x.id===id);if(!n)return;n.status="paid";n.paidMethod=m;n.paidDate=d});
+  save();dlg.close();render();
+  toastUndo(ids.length>1?`${ids.length} תעודות סומנו כשולמו`:"סומן כשולם",()=>unpayNotes(ids));
+}
+function unpayNotes(ids){ids.forEach(id=>{const n=S.notes.find(x=>x.id===id);if(!n)return;n.status="open";delete n.paidMethod;delete n.paidDate});save();render();toast("התשלום בוטל, החוב חזר")}
+async function unpayAsk(id){const n=S.notes.find(x=>x.id===id);if(!n)return;if(!await ask(`לבטל את התשלום של ${money(noteTotal(n))} ל${supName(n.supplierId)}? החוב יחזור.`))return;unpayNotes([id])}
+function toastUndo(t,fn){
+  const e=document.getElementById("toast");toast(t,true);
+  e.innerHTML=`${esc(t)}<button type="button" style="margin-inline-start:12px;padding:5px 14px;border-radius:999px;background:#fff;color:#1f4d3a;font-weight:700;border:0;font-size:14px">ביטול</button>`;
+  e.style.pointerEvents="auto";
+  const done=()=>{e.classList.remove("show");e.style.pointerEvents=""};
+  e.querySelector("button").onclick=()=>{clearTimeout(e._t);done();fn()};
+  clearTimeout(e._t);e._t=setTimeout(done,7000);
+}
+function supDebts(){const by={};for(const n of S.notes){if(n.status==="paid")continue;const k=n.supplierId||"_";(by[k]=by[k]||{id:k,ids:[],sum:0,oldest:n.date});by[k].ids.push(n.id);by[k].sum+=noteTotal(n);if(n.date<by[k].oldest)by[k].oldest=n.date}
+  return Object.values(by).sort((a,b)=>b.sum-a.sum)}
+function vDebts(){const D=supDebts(),tot=D.reduce((a,o)=>a+o.sum,0);
+  return `<h2>כמה אני חייב לכל ספק</h2><div class="card">${D.length?`<div class="list">${D.map(o=>`<div class="it"><div class="main" style="cursor:pointer" onclick="ui.noteF.supplier='${o.id==="_"?"":o.id}';ui.noteF.status='open';render();setTimeout(()=>{const e=document.getElementById('notesList');if(e)e.scrollIntoView({behavior:'smooth'})},50)"><div class="t">${esc(o.id==="_"?"ללא ספק":supName(o.id))}</div><div class="s">${o.ids.length} תעודות פתוחות · הכי ישנה מ-${fmtD(o.oldest)}</div></div>
+    <div style="text-align:left"><div class="amt neg">${money(o.sum)}</div><button class="btn-s btn-g" style="margin-top:4px" onclick="payDialog(${JSON.stringify(o.ids).replace(/"/g,"'")})">תשלום</button></div></div>`).join("")}
+    <div class="it total"><div class="main"><div class="t">סה״כ חוב לספקים</div></div><span class="amt neg">${money(tot)}</span></div></div>`
+    :emptyState("ok","אין חובות פתוחים","כל התעודות שולמו")}</div>`}
 
 function fixedDialog(id){
   const f=id?S.fixed.find(x=>x.id===id):null;
@@ -1916,7 +1944,7 @@ const SCAN_PROMPT=`אתה מומחה לקריאת תעודות משלוח (תע�
 
 function resizeImage(file,max=1800){return new Promise((ok,no)=>{const img=new Image();img.onload=()=>{let w=img.width,h=img.height;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
   const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
-  c.toBlob(b=>{URL.revokeObjectURL(img.src);b?ok(b):no(new Error("img"))},"image/jpeg",.88)};img.onerror=()=>no(new Error("img"));img.src=URL.createObjectURL(file)})}
+  c.toBlob(b=>{URL.revokeObjectURL(img.src);b?ok(b):no(new Error("img"))},"image/jpeg",.82)};img.onerror=()=>no(new Error("img"));img.src=URL.createObjectURL(file)})}
 // תיקון תאורה: מתיחת ניגודיות לפי אחוזונים + גמא, רק כשהתמונה חשוכה/בהירה מדי/דהויה
 function enhanceImage(blob){return new Promise(ok=>{const img=new Image();img.onload=()=>{try{
   const c=document.createElement("canvas");c.width=img.width;c.height=img.height;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0);
@@ -1933,8 +1961,8 @@ function enhanceImage(blob){return new Promise(ok=>{const img=new Image();img.on
   x.putImageData(id,0,0);c.toBlob(b=>ok(b),"image/jpeg",.88)}catch(_){ok(null)}};img.onerror=()=>ok(null);img.src=URL.createObjectURL(blob)})}
 const blobToB64=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(",")[1]);fr.readAsDataURL(b)});
 
-const AI_MODELS=["gemini-3.8-flash","gemini-3.5-flash","gemini-3.1-flash-lite"];
-const SCAN_VER="10";
+const AI_MODELS=["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite"];
+const SCAN_VER="11";
 let _ai=null;
 async function geminiAI(){
   if(_ai)return _ai;
@@ -1975,18 +2003,31 @@ function noteConsistent(d){if(!d||!(d.items||[]).length&&!d.total)return false;c
   return [1,1.16,1.17,1.18].some(k=>Math.abs(s*k-d.total)<=Math.max(1,d.total*.01))}
 const logErr=(m,e)=>{(window.__scanErrs=window.__scanErrs||[]).push(m+": "+String(e&&e.message||e));console.warn(m,e)};
 // מהיר: מודל קל ומודל מדויק במקביל. אם הקל מחזיר תוצאה שהחשבון שלה מסתדר — לוקחים אותה מיד.
+// סריקה: תמונה אחת קטנה, מודל אחד בכל פעם, ומעבר אוטומטי למודל גיבוי אם יש עומס/תקלה — בלי שהמשתמש יצטרך לסרוק שוב
+const SCAN_MODELS=[["gemini-3.8-flash",40000],["gemini-3.6-flash",40000],["gemini-3.5-flash-lite",30000]];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function scanStatus(t){const el=document.querySelector("#scanOut .scan-status");if(el&&el.childNodes[1])el.childNodes[1].textContent=" "+t+" "}
 async function readDirect(blob,mime){
-  const data=await blobToB64(blob);
-  const enh=mime==="image/jpeg"?await enhanceImage(blob):null,enhData=enh?await blobToB64(enh):null;
-  const parts=[SCAN_PROMPT,{inlineData:{data,mimeType:mime}}].concat(enhData?["התמונה הבאה היא אותה תעודה אחרי תיקון בהירות וניגודיות. השתמש בשתיהן כדי לקרוא כל ספרה:",{inlineData:{data:enhData,mimeType:"image/jpeg"}}]:[]);
-  const run=(m,ms)=>directGenerate(m,parts,ms).then(d=>({ok:1,d,m}),e=>{logErr(m,e);return {ok:0,e,m}});
-  const fast=run("gemini-3.1-flash-lite",25000),strong=run("gemini-3.8-flash",45000);
-  const f=await fast;
-  if(f.ok&&noteConsistent(f.d))return f.d;
-  const st=await strong;
-  if(st.ok&&(noteConsistent(st.d)||!f.ok))return st.d;
-  if(!st.ok){const b=await run("gemini-3.5-flash",35000);if(b.ok)return b.d;if(f.ok)return f.d;throw st.e}
-  return st.d;
+  const enh=mime==="image/jpeg"?await enhanceImage(blob):null;
+  const data=await blobToB64(enh||blob);
+  const parts=[SCAN_PROMPT,{inlineData:{data,mimeType:enh?"image/jpeg":mime}}];
+  let last,firstOk=null;
+  for(let k=0;k<SCAN_MODELS.length;k++){
+    const [m,ms]=SCAN_MODELS[k];
+    if(k>0)scanStatus(k===1?"עוד רגע, מנסה שוב…":"מנסה דרך נוספת…");
+    try{
+      const d=await directGenerate(m,parts,ms);
+      if(noteConsistent(d)||k===SCAN_MODELS.length-1)return d;
+      if(!firstOk)firstOk=d;
+      if(k>=1)return firstOk; // לא מחכים יותר מדי: מחזירים את מה שיש, והמשתמש יבדוק
+    }catch(e){
+      last=e;logErr(m,e);const t=String(e&&e.message||e.code||"");
+      if(/\b(400|401|403)\b|api key|permission|not been used|disabled/i.test(t)&&!/\b404\b/.test(t))throw e; // בעיית מפתח — אין טעם לנסות שוב
+      if(/\b429\b|quota|exhausted/i.test(t))await sleep(1500);
+    }
+  }
+  if(firstOk)return firstOk;
+  throw last;
 }
 async function readWithGemini(blob,mime){
   if(FB.cfg&&!FB.aiKeyLoaded){try{const a=await firebase.firestore().doc("shops/ai").get();FB.aiKey=a.exists?a.data().key:"";}catch(_){}FB.aiKeyLoaded=true}
@@ -2053,7 +2094,7 @@ async function scanNote(inp){
   const t0=Date.now(),tick=setInterval(()=>{const el=document.getElementById("scanT");if(!el)return clearInterval(tick);el.textContent=Math.round((Date.now()-t0)/1000)+" שנ׳"},500);
   try{
     let blob=f,mime=f.type||"application/pdf";
-    if(!isPdf){blob=await resizeImage(f,1600);mime="image/jpeg"}
+    if(!isPdf){blob=await resizeImage(f,1400);mime="image/jpeg"}
     let d;
     if(FB.cfg)d=await readWithGemini(blob,mime);
     else{if(isPdf)throw {code:"pdf"};d=await readWithClaude(blob)}
