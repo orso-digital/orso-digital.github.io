@@ -593,6 +593,8 @@ dialog .dlg-b{overscroll-behavior:contain}
 .scan-btn{width:100%;min-height:46px;display:flex!important;align-items:center;justify-content:center;gap:8px;margin:0!important;color:#fff!important;font-size:15px}
 .scan-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 .scanbox.busy .scan-btn{opacity:.6;pointer-events:none}
+.scan-unclear{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--red-bg,rgba(220,60,60,.12));color:var(--red2,#c0392b);font-size:13.5px}.scan-unclear ul{margin:6px 0 0;padding-inline-start:18px}
+input.unc{border:1.5px solid var(--red2,#d9534f)!important;background:rgba(220,60,60,.08)!important}
 .scan-status{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px}
 .spin{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--fill-line);border-top-color:var(--brand);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -724,10 +726,13 @@ const vatOn=()=>VS().on!==false;
 function rateAt(d){d=d||today();let r=17;for(const x of VS().rates.slice().sort((a,b)=>a.from.localeCompare(b.from)))if(x.from<=d)r=+x.rate;return r}
 const vatPct=d=>rateAt(d);
 const r2=x=>Math.round(x*100)/100;
-function noteBase(n){return n.mode==="items"?(n.items||[]).reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0):(+n.total||0)}
+function itemsSum(n){return (n.items||[]).reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0)}
+// התאמה לתעודה תקפה רק כל עוד הפריטים לא שונו מאז הסריקה
+function fixOn(n){return n.mode==="items"&&n.fixFor!=null&&Math.abs(itemsSum(n)-n.fixFor)<0.005}
+function noteBase(n){return n.mode==="items"?itemsSum(n)+(fixOn(n)?(+n.adj||0):0):(+n.total||0)}
 const rateOf=o=>rateAt(o&&o.date)/100;
-function noteTotal(n){const b=noteBase(n);return n.vat==="plus"?r2(b*(1+rateOf(n))):b}
-function noteVat(n){const b=noteBase(n),r=rateOf(n);return n.vat==="plus"?r2(b*r):n.vat==="incl"?r2(b-b/(1+r)):0}
+function noteTotal(n){const b=noteBase(n);if(n.vat==="plus"&&fixOn(n)&&n.vatAmt!=null)return r2(b+n.vatAmt);return n.vat==="plus"?r2(b*(1+rateOf(n))):r2(b)}
+function noteVat(n){const b=noteBase(n),r=rateOf(n);if(n.vat==="plus"&&fixOn(n)&&n.vatAmt!=null)return r2(n.vatAmt);return n.vat==="plus"?r2(b*r):n.vat==="incl"?r2(b-b/(1+r)):0}
 function txVat(t){const r=rateOf(t),a=+t.amount||0;return t.vat==="plus"?r2(a*r):t.vat==="incl"?r2(a-a/(1+r)):0}
 function txGross(t){const a=+t.amount||0;return t.vat==="plus"?r2(a*(1+rateOf(t))):a}
 function vatSummary(from,to){
@@ -1725,7 +1730,7 @@ function drawLines(){
   const names=Object.keys(sup.prices||{});
   el.innerHTML=`<datalist id="itemsDL">${[...new Set([...names,...allItemNames()])].map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
    <div class="lines"><div class="ln muted" style="font-size:12px"><span>פריט</span><span>כמות</span><span>מחיר ליח׳</span><span></span></div>
-   ${nd.items.map((it,i)=>`<div class="ln"><input list="itemsDL" aria-label="פריט" value="${esc(it.name)}" onchange="setItem(${i},this.value)"><input type="number" inputmode="decimal" aria-label="כמות" value="${it.qty}" oninput="nd.items[${i}].qty=this.value;updTot()"><input type="number" step="0.01" inputmode="decimal" aria-label="מחיר ליחידה" value="${it.price}" id="pp${i}" oninput="nd.items[${i}].price=this.value;updTot()"><button class="btn-x" aria-label="הסרה" onclick="nd.items.splice(${i},1);if(!nd.items.length)nd.items.push({name:'',qty:'',price:''});drawLines()">✕</button></div>`).join("")}</div>
+   ${nd.items.map((it,i)=>`<div class="ln"><input list="itemsDL" aria-label="פריט" value="${esc(it.name)}" ${it._u&&!it.name?'class="unc" placeholder="לא ברור, מלא"':''} onchange="setItem(${i},this.value);this.classList.remove('unc')"><input type="number" inputmode="decimal" aria-label="כמות" value="${it.qty}" ${it._u&&!it.qty?'class="unc" placeholder="?"':''} oninput="nd.items[${i}].qty=this.value;this.classList.remove('unc');updTot()"><input type="number" step="0.01" inputmode="decimal" aria-label="מחיר ליחידה" value="${it.price}" id="pp${i}" ${it._u&&!it.price?'class="unc" placeholder="?"':''} oninput="nd.items[${i}].price=this.value;this.classList.remove('unc');updTot()"><button class="btn-x" aria-label="הסרה" onclick="nd.items.splice(${i},1);if(!nd.items.length)nd.items.push({name:'',qty:'',price:''});drawLines()">✕</button></div>`).join("")}</div>
    <button class="btn-s" onclick="nd.items.push({name:'',qty:'',price:''});drawLines()">+ שורה</button>
    <div class="total-line"><label for="nTotIn" style="margin:0;color:var(--ink);font-weight:600;font-size:15px">סה״כ לתעודה</label>
      <span id="nTot"></span><input id="nTotIn" type="number" inputmode="decimal" step="0.01" placeholder="0" oninput="nd.total=this.value;updTot()" style="max-width:150px;text-align:left;direction:ltr"></div>
@@ -1742,7 +1747,8 @@ function updTot(){const e=document.getElementById("nTot"),inp=document.getElemen
   else{e.style.display="none";inp.style.display="";if(document.activeElement!==inp)inp.value=nd.total||"";h.textContent=nd.vat==="plus"?"מזינים את הסכום הבסיסי, והמע״מ מתווסף אוטומטית.":"אפשר להזין פריטים, או רק את הסכום."}
   const vb=document.getElementById("nVatBrk");
   if(vb){const b=noteBase(tmp),vv=noteVat(tmp),tt=noteTotal(tmp);
-    vb.innerHTML=b&&tmp.vat==="plus"?`<span>סכום בסיסי <b>${money(tt-vv)}</b></span><span>מע״מ <bdi dir="ltr">${vatPct(tmp.date)}%</bdi> <b>${money(vv)}</b></span><span>כולל מע״מ <b>${money(tt)}</b></span>`:""}}
+    vb.innerHTML=b&&tmp.vat==="plus"?`<span>סכום בסיסי <b>${money(tt-vv)}</b></span><span>מע״מ <bdi dir="ltr">${vatPct(tmp.date)}%</bdi> <b>${money(vv)}</b></span><span>כולל מע״מ <b>${money(tt)}</b></span>`:""}
+  if(h&&it&&fixOn(tmp))h.textContent="הסכומים מותאמים בדיוק לתעודה"+(+tmp.adj?` (עיגול/הנחה של ${sMoney(tmp.adj)} כמו שכתוב בה)`:"")+"."}
 function supByName(nm){nm=String(nm||"").trim();return S.suppliers.find(x=>x.name.trim()===nm)}
 function supType(val){const m=supByName(val);nd.supplierId=m?m.id:"";if(m&&m.vat&&vatOn())nd.vat=m.vat;supList(!!String(val).trim()&&!m);supSugg();drawLines()}
 function supPick(id){nd.supplierId=id;{const sp=S.suppliers.find(x=>x.id===id);if(sp&&sp.vat&&vatOn())nd.vat=sp.vat}const i=document.getElementById("nSin");if(i)i.value=supName(id);supList(false);supSugg();drawLines()}
@@ -1767,7 +1773,9 @@ function saveNote(id){
     nd._raw.forEach((r,k)=>{const it=nd.items[k];const nm=it&&String(it.name||"").trim();if(nm&&r&&normName(nm)!==normName(r))fx[normName(r)]=nm})}
   delete nd._raw;
   nd.mode=hasItems()?"items":"total";
-  if(nd.mode==="items"){nd.items=nd.items.filter(i=>String(i.name||"").trim()&&+i.qty);nd.items.forEach(i=>{i.name=i.name.trim();i.qty=+i.qty;i.price=+i.price||0})}
+  if((nd.items||[]).some(i=>!String(i.name||"").trim()&&(+i.qty||+i.price)))return toast("יש שורה בלי שם פריט. מלא את השם או מחק את השורה",1);
+  if(nd.mode==="items"&&nd.items.some(i=>String(i.name||"").trim()&&(!(+i.qty)||!(+i.price))))return toast("יש פריט בלי כמות או מחיר. מלא אותם",1);
+  if(nd.mode==="items"){nd.items=nd.items.filter(i=>String(i.name||"").trim()&&+i.qty);nd.items.forEach(i=>delete i._u);nd.items.forEach(i=>{i.name=i.name.trim();i.qty=+i.qty;i.price=+i.price||0})}
   else{nd.items=[];nd.total=parseFloat(nd.total);if(!(nd.total>0))return toast("נא להזין פריטים או סכום כולל",1)}
   // עדכון מחירון הספק עם מחירים חדשים
   if(nd.mode==="items"){const sup=S.suppliers.find(s=>s.id===nd.supplierId);sup.prices=sup.prices||{};nd.items.forEach(i=>{if(i.price)sup.prices[i.name]=i.price})}
@@ -1938,14 +1946,14 @@ const SCAN_PROMPT=`אתה מומחה לקריאת תעודות משלוח (תע�
 הוראות:
 1. קרא כל שורה בעיון. את שם הפריט העתק אות אחר אות בדיוק כפי שכתוב בתעודה, כולל תיאור וגודל (למשל "רקפת ענקית 15"). אל תנחש ואל תחליף בשם של פרח מוכר אחר. גם אם האותיות דומות לשם של פרח אחר, כתוב את מה שכתוב.
 2. לכל פריט: שם, כמות, מחיר ליחידה, וסכום השורה כפי שכתוב.
-3. בדוק חשבון: כמות × מחיר ליחידה אמור להיות סכום השורה. אם ספרה בכתב יד לא ברורה, בחר את הקריאה שמתיישבת עם החשבון ועם הסה״כ.
+3. בדוק חשבון: כמות × מחיר ליחידה אמור להיות סכום השורה. אם ספרה לא ברורה, מותר להיעזר בחשבון רק אם הוא קובע את הספרה בוודאות מלאה. אחרת השאר null.
 4. אם כתוב רק סכום שורה ללא מחיר ליחידה, חשב מחיר = סכום / כמות.
 5. "צרור" / "באנץ'" / "ק"ג" וכדומה: שים ביחידה (unit).
 6. תאריך בפורמט YYYY-MM-DD. אם השנה חסרה, השתמש בשנה ${new Date().getFullYear()}.
 7. total: הסכום הסופי לתשלום כפי שכתוב בתעודה (אחרי מע״מ, אם יש). subtotal: הסכום לפני מע״מ אם הוא מופיע, אחרת null. vat_amount: סכום המע״מ אם מופיע, אחרת null. unit_price ו-line_total כפי שכתובים בשורות (בדרך כלל לפני מע״מ).
 8. התמונה עשויה להיות מסובבת, עקומה, מוצללת או מקופלת, מצולמת בתאורה חלשה, בשמש חזקה, עם צל של יד או טלפון, עם השתקפות פלאש או בתאורה צהובה. קרא כל אזור לפי החלק הברור בו. קרא אותה בכל זאת. מספר שנמחק ונכתב לידו מספר אחר: קח את המספר החדש. התעלם מחותמות, חתימות ומספרי טלפון.
 9. supplier: שם הספק המלא בדיוק כפי שמודפס בראש התעודה, כולל "בע״מ" אם כתוב (למשל "בצרה כפר שיתופי להתיישבות חקלאית בע״מ"). זה לא שם הלקוח שכתוב ליד "לכבוד".
-10. אם שדה לא קריא באמת, השאר null והוסף הערה ב-uncertain. אל תמציא.
+10. אסור לנחש. אם מילה, שם או מספר לא ברורים לך, השאר בשדה הזה null (גם בשם פריט), והוסף ל-uncertain משפט קצר בעברית שמסביר מה לא ברור, למשל "שורה 1: שם הפריט לא ברור" או "שורה 2: המחיר לא ברור". עדיף שדה ריק על פני ניחוש.
 החזר JSON בלבד, במבנה:
 {"supplier":string|null,"note_number":string|null,"date":string|null,"items":[{"name":string,"qty":number|null,"unit":string|null,"unit_price":number|null,"line_total":number|null}],"subtotal":number|null,"vat_amount":number|null,"total":number|null,"vat_note":string|null,"uncertain":[string]}`;
 
@@ -1969,7 +1977,7 @@ function enhanceImage(blob){return new Promise(ok=>{const img=new Image();img.on
 const blobToB64=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(",")[1]);fr.readAsDataURL(b)});
 
 const AI_MODELS=["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite"];
-const SCAN_VER="14";
+const SCAN_VER="15";
 let _ai=null;
 async function geminiAI(){
   if(_ai)return _ai;
@@ -2120,7 +2128,7 @@ async function scanNote(inp){
   }finally{clearInterval(tick);box.classList.remove("busy")}
 }
 function applyScan(d,thumb){
-  const warn=[...(d.uncertain||[])];
+  const warn=[];
   // ספק
   if(d.supplier){d.supplier=String(d.supplier).trim();const m=bestMatch(d.supplier,S.suppliers.map(x=>x.name),true);
     if(m){nd.supplierId=S.suppliers.find(x=>x.name===m).id}
@@ -2131,15 +2139,20 @@ function applyScan(d,thumb){
   if(d.note_number)nd.no=String(d.note_number);
   const sup=S.suppliers.find(x=>x.id===nd.supplierId)||{prices:{}};
   const known=[...new Set([...Object.keys(sup.prices||{}),...allItemNames()])];
-  const items=(d.items||[]).filter(i=>i&&i.name).map(i=>{
-    const raw=String(i.name).trim(),fx=((S.scanFix||{})[nd.supplierId]||{})[normName(raw)],name=fx||bestMatch(raw,known)||raw;if(name!==raw&&!fx)warn.push(`"${raw}" הותאם לפריט הקיים "${name}". אם זה לא נכון, תקן.`);
+  const unclear=[...(d.uncertain||[])].filter(Boolean),fromModel=unclear.slice(),addU=(ix,t)=>{if(!fromModel.some(u=>u.includes("שורה "+(ix+1))))unclear.push(t)};
+  const rows=(d.items||[]).filter(i=>i&&(i.name||i.qty||i.unit_price||i.line_total));
+  const items=rows.map((i,ix)=>{
+    if(!i.name)addU(ix,`שורה ${ix+1}: שם הפריט לא ברור`);
+    const raw=String(i.name||"").trim(),fx=((S.scanFix||{})[nd.supplierId]||{})[normName(raw)],name=raw?(fx||bestMatch(raw,known)||raw):"";if(raw&&name!==raw&&!fx)warn.push(`"${raw}" הותאם לפריט הקיים "${name}". אם זה לא נכון, תקן.`);
     let qty=+i.qty||0,price=+i.unit_price||0;const lt=+i.line_total||0;
     if(!price&&lt&&qty)price=Math.round(lt/qty*100)/100;
     if(!qty&&lt&&price)qty=Math.round(lt/price);
-    if(lt&&qty&&price&&Math.abs(qty*price-lt)>0.05*lt)warn.push(`${name}: ${qty} × ${price} לא שווה ל-${lt} שכתוב בתעודה, כדאי לבדוק`);
-    return {name,qty:qty||"",price:price||""};
+    if(!qty)addU(ix,`שורה ${ix+1}${name?" ("+name+")":""}: הכמות לא ברורה`);
+    if(!price)addU(ix,`שורה ${ix+1}${name?" ("+name+")":""}: המחיר לא ברור`);
+    if(lt&&qty&&price&&Math.abs(qty*price-lt)>0.01*lt+0.01)warn.push(`${name||"שורה "+(ix+1)}: ${qty} × ${price} לא שווה ל-${lt} שכתוב בתעודה, כדאי לבדוק`);
+    return {name,qty:qty||"",price:price||"",_u:!name||!qty||!price};
   });
-  if(items.length){nd.mode="items";nd.items=items;nd._raw=(d.items||[]).filter(i=>i&&i.name).map(i=>String(i.name).trim())}else if(d.total){nd.mode="total";nd.items=[{name:"",qty:"",price:""}];nd.total=d.total}
+  if(items.length){nd.mode="items";nd.items=items;nd._raw=rows.map(i=>String(i.name||"").trim())}else if(d.total){nd.mode="total";nd.items=[{name:"",qty:"",price:""}];nd.total=d.total}
   const sum=items.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);
   // זיהוי מע״מ
   if(vatOn()){const r=vatPct(nd.date)/100,near=(a,b)=>a&&b&&Math.abs(a-b)<=Math.max(1,b*.01);
@@ -2149,6 +2162,15 @@ function applyScan(d,thumb){
     }else if(d.subtotal&&+d.vat_amount>0){nd.total=d.subtotal;nd.vat="plus"}
     else if(d.total&&+d.vat_amount>0){nd.total=r2(d.total/(1+r));nd.vat="plus"}
   }
+  // התאמה מדויקת לסה״כ שבתעודה (עיגול/הנחה קטנה ומע״מ כפי שכתוב)
+  delete nd.adj;delete nd.vatAmt;delete nd.fixFor;
+  if(items.length&&d.total&&!items.some(i=>!i.qty||!i.price)){
+    const s0=r2(items.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0));
+    if(nd.vat==="plus"){const va=+d.vat_amount||0,sub=+d.subtotal||(va?r2(d.total-va):0);
+      if(sub&&Math.abs(sub-s0)<=Math.max(2,s0*.02)){nd.adj=r2(sub-s0);nd.vatAmt=r2(d.total-sub);nd.fixFor=s0}}
+    else if(Math.abs(d.total-s0)<=Math.max(2,s0*.02)){nd.adj=r2(d.total-s0);nd.fixFor=s0}
+    if(nd.fixFor!=null&&!nd.adj&&nd.vatAmt==null){delete nd.adj;delete nd.fixFor}
+  }
   {const tt=noteTotal({...nd,mode:items.length?"items":"total"});
    if(items.length&&d.total&&Math.abs(tt-d.total)>Math.max(1,d.total*.01))warn.push(`הסכום שחושב ${money(tt)} שונה מהסה״כ בתעודה ${money(d.total)}. כדאי לבדוק את הפריטים ואת בחירת המע״מ.`)}
   // רענון השדות בחלון
@@ -2156,7 +2178,8 @@ function applyScan(d,thumb){
   document.getElementById("nD").value=nd.date;document.getElementById("nNo").value=nd.no||"";
   drawLines();
   document.getElementById("scanOut").innerHTML=`<div class="scan-ok">${thumb?`<img src="${thumb}" alt="התעודה שנסרקה" onclick="this.classList.toggle('big')">`:""}
-    <div><b>נקרא אוטומטית: ${items.length?items.length+" פריטים":"סכום כולל"}</b><div class="muted" style="font-size:13px">בדוק את הפרטים למטה ותקן אם צריך, ואז שמור.</div>
+    <div><b>נקרא אוטומטית: ${items.length?items.length+" פריטים":"סכום כולל"}</b><div class="muted" style="font-size:13px">${unclear.length?"שדות שלא היו ברורים נשארו ריקים ומסומנים באדום.":"בדוק את הפרטים למטה ותקן אם צריך, ואז שמור."}</div>
+    ${unclear.length?`<div class="scan-unclear"><b>חלק מהפרטים לא היו ברורים. יש למלא אותם ידנית:</b><ul>${unclear.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></div>`:""}
     ${warn.length?`<ul class="scan-warn">${warn.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:""}</div></div>`;
 }
 
