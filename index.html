@@ -1978,7 +1978,7 @@ function enhanceImage(blob){return new Promise(ok=>{const img=new Image();img.on
 const blobToB64=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(",")[1]);fr.readAsDataURL(b)});
 
 const AI_MODELS=["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite"];
-const SCAN_VER="18";
+const SCAN_VER="19";
 let _ai=null;
 async function geminiAI(){
   if(_ai)return _ai;
@@ -2001,7 +2001,7 @@ const NO_THINK={};
 async function directGenerate(model,parts,ms=40000){
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);
   const gc={responseMimeType:"application/json"};
-  if(!NO_THINK[model]&&!/lite/.test(model))gc.thinkingConfig={thinkingLevel:"low"};
+  if(!NO_THINK[model]&&!/lite/.test(model))gc.thinkingConfig={thinkingLevel:"minimal"};
   let r;
   try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:"POST",signal:ac.signal,headers:{"Content-Type":"application/json","x-goog-api-key":aiKey()},
     body:JSON.stringify({contents:[{role:"user",parts:parts.map(p=>typeof p==="string"?{text:p}:{inline_data:{mime_type:p.inlineData.mimeType,data:p.inlineData.data}})}],generationConfig:gc})})}
@@ -2033,13 +2033,13 @@ async function readDirect(blob,mime){
   return await new Promise((resolve,reject)=>{
     let done=false,started=0,running=0,last=null;const timers=[];
     const finish=(ok,v)=>{if(done)return;done=true;timers.forEach(clearTimeout);ok?resolve(v):reject(v)};
-    const start=()=>{if(done||started>=SCAN_MODELS.length)return;const [m,ms]=SCAN_MODELS[started++];running++;
+    const start=()=>{if(done||started>=SCAN_MODELS.length)return;const [m,ms]=SCAN_MODELS[started++];running++;const ts=Date.now();(window.__scanLog=window.__scanLog||[]).push(m.replace("gemini-","")+" התחיל ב-"+Math.round((ts-(window.__scanT0||ts))/1000)+"ש");
       if(started>1)scanStatus("קורא במקביל בדרך מהירה…");
-      directGenerate(m,parts,ms).then(d=>finish(true,d),e=>{running--;last=e;logErr(m,e);const t=String(e&&e.message||e.code||"");
+      directGenerate(m,parts,ms).then(d=>{window.__scanBy=m;window.__scanLog.push(m.replace("gemini-","")+" ענה אחרי "+Math.round((Date.now()-ts)/1000)+"ש");finish(true,d)},e=>{running--;last=e;logErr(m,e);window.__scanLog.push(m.replace("gemini-","")+" נכשל אחרי "+Math.round((Date.now()-ts)/1000)+"ש: "+String(e&&e.message||e.code||e).slice(0,120));const t=String(e&&e.message||e.code||"");
         if(keyErr(t))return finish(false,e);
         if(started<SCAN_MODELS.length)start();else if(!running)finish(false,last)})};
     start();
-    timers.push(setTimeout(()=>{if(!done&&started<2)start()},7000));
+    timers.push(setTimeout(()=>{if(!done&&started<2)start()},6000));
   });
 }
 async function readWithGemini(blob,mime){
@@ -2111,14 +2111,15 @@ async function scanNote(inp){
   box.classList.add("busy");
   out.innerHTML=`<div class="scan-status"><span class="spin"></span> קורא את התעודה… <span id="scanT"></span></div>`;
   const t0=Date.now(),tick=setInterval(()=>{const el=document.getElementById("scanT");if(!el)return clearInterval(tick);el.textContent=Math.round((Date.now()-t0)/1000)+" שנ׳"},500);
+  window.__scanLog=[];window.__scanT0=t0;
   try{
     let blob=f,mime=f.type||"application/pdf";
-    if(!isPdf){blob=await resizeImage(f,1280);mime="image/jpeg"}
+    if(!isPdf){blob=await resizeImage(f,1280);mime="image/jpeg";window.__scanLog.push("תמונה הוכנה אחרי "+Math.round((Date.now()-t0)/1000)+"ש, "+Math.round(blob.size/1024)+"KB")}
     let d;
     if(FB.cfg)d=await readWithGemini(blob,mime);
     else{if(isPdf)throw {code:"pdf"};d=await readWithClaude(blob)}
     applyScan(d,isPdf?null:URL.createObjectURL(blob));
-    {const o=document.querySelector("#scanOut .scan-ok .muted");if(o)o.insertAdjacentHTML("beforeend",` · נקרא תוך ${Math.round((Date.now()-t0)/1000)} שנ׳`)}
+    {const sec=(Date.now()-t0)/1000,box=document.querySelector("#scanOut .scan-ok > div:last-child");if(box&&sec>12)box.insertAdjacentHTML("beforeend",`<details style="margin-top:6px;font-size:12px;opacity:.75"><summary>למה זה לקח זמן? (פרטים לבדיקה)</summary><div dir="rtl" style="user-select:text;-webkit-user-select:text">${(window.__scanLog||[]).map(esc).join("<br>")}</div></details>`);const o=document.querySelector("#scanOut .scan-ok .muted");if(o)o.insertAdjacentHTML("beforeend",` · נקרא תוך ${Math.round((Date.now()-t0)/1000)} שנ׳ <span style="opacity:.5">(${/lite/.test(window.__scanBy||"")?"מהיר":"מדויק"})</span>`)}
   }catch(e){
     const c=e&&e.code;console.warn(e);
     const code=(String((e&&(e.message||e.code))||"").match(/\b(4\d\d|5\d\d)\b/)||[])[1]||(e&&e.code)||(e&&e.name)||"";
