@@ -507,7 +507,9 @@ header.top{background:var(--bar)!important}
     box-shadow:var(--lg-hi),var(--lg-shadow)!important;color:var(--green)!important}
   .fab::before{content:"";width:26px;height:26px;background:currentColor;
     -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/contain no-repeat;
-            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/contain no-repeat}
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/contain no-repeat;display:block;flex:none;margin:0}
+  .fab{display:flex;align-items:center;justify-content:center;line-height:0}
+  .fab .fab-t{display:none}
   .fab[style*="none"]+*{}
   body.no-fab nav.tabs{right:14px!important}
   main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))!important}
@@ -1760,6 +1762,10 @@ function saveNote(id){
   delete nd._newSup;
   if(vatOn()){const sp=S.suppliers.find(x=>x.id===nd.supplierId);if(sp)sp.vat=nd.vat}else{nd.vat="none"}
   nd.date=v("nD")||today();nd.no=v("nNo").trim();
+  // לומדים מתיקונים: אם תיקנת שם שהסריקה קראה, בפעם הבאה אצל אותו ספק זה ייקרא נכון
+  if(nd._raw&&Array.isArray(nd.items)){S.scanFix=S.scanFix||{};const fx=S.scanFix[nd.supplierId]=S.scanFix[nd.supplierId]||{};
+    nd._raw.forEach((r,k)=>{const it=nd.items[k];const nm=it&&String(it.name||"").trim();if(nm&&r&&normName(nm)!==normName(r))fx[normName(r)]=nm})}
+  delete nd._raw;
   nd.mode=hasItems()?"items":"total";
   if(nd.mode==="items"){nd.items=nd.items.filter(i=>String(i.name||"").trim()&&+i.qty);nd.items.forEach(i=>{i.name=i.name.trim();i.qty=+i.qty;i.price=+i.price||0})}
   else{nd.items=[];nd.total=parseFloat(nd.total);if(!(nd.total>0))return toast("נא להזין פריטים או סכום כולל",1)}
@@ -1930,8 +1936,7 @@ const SCAN_PROMPT=`אתה מומחה לקריאת תעודות משלוח (תע�
 המטרה: לחלץ את הנתונים בדיוק מרבי.
 
 הוראות:
-1. קרא כל שורה בעיון. בכתב יד, השתמש בהקשר של חנות פרחים: שמות פרחים נפוצים הם למשל ורד, שושנה, גרברה, ליזיאנטוס, אלסטרומריה, חמנית, טוליפ, שושן, ציפורן, כלנית, נורית, רקפת, היפריקום, גיבסנית, אקליפטוס, רוסקוס, פיטוספורום, מונסטרה, סחלב, אנתוריום, לימוניום, ירוק, עציץ.
-   חשוב: הרשימה רק עוזרת לפענח אותיות לא ברורות. כתוב את שם הפריט כפי שהוא כתוב בתעודה, כולל תיאור וגודל (למשל "רקפת ענקית 15"). לעולם אל תחליף פריט בשם של פרח אחר מהרשימה שלא כתוב בתעודה.
+1. קרא כל שורה בעיון. את שם הפריט העתק אות אחר אות בדיוק כפי שכתוב בתעודה, כולל תיאור וגודל (למשל "רקפת ענקית 15"). אל תנחש ואל תחליף בשם של פרח מוכר אחר. גם אם האותיות דומות לשם של פרח אחר, כתוב את מה שכתוב.
 2. לכל פריט: שם, כמות, מחיר ליחידה, וסכום השורה כפי שכתוב.
 3. בדוק חשבון: כמות × מחיר ליחידה אמור להיות סכום השורה. אם ספרה בכתב יד לא ברורה, בחר את הקריאה שמתיישבת עם החשבון ועם הסה״כ.
 4. אם כתוב רק סכום שורה ללא מחיר ליחידה, חשב מחיר = סכום / כמות.
@@ -1939,7 +1944,7 @@ const SCAN_PROMPT=`אתה מומחה לקריאת תעודות משלוח (תע�
 6. תאריך בפורמט YYYY-MM-DD. אם השנה חסרה, השתמש בשנה ${new Date().getFullYear()}.
 7. total: הסכום הסופי לתשלום כפי שכתוב בתעודה (אחרי מע״מ, אם יש). subtotal: הסכום לפני מע״מ אם הוא מופיע, אחרת null. vat_amount: סכום המע״מ אם מופיע, אחרת null. unit_price ו-line_total כפי שכתובים בשורות (בדרך כלל לפני מע״מ).
 8. התמונה עשויה להיות מסובבת, עקומה, מוצללת או מקופלת, מצולמת בתאורה חלשה, בשמש חזקה, עם צל של יד או טלפון, עם השתקפות פלאש או בתאורה צהובה. קרא כל אזור לפי החלק הברור בו. קרא אותה בכל זאת. מספר שנמחק ונכתב לידו מספר אחר: קח את המספר החדש. התעלם מחותמות, חתימות ומספרי טלפון.
-9. supplier: השם המסחרי הקצר של הספק, כפי שמודפס הכי גדול בראש התעודה (למשל "בצרה"), בלי תיאורים משפטיים כמו בע״מ, אגודה שיתופית, כפר שיתופי להתיישבות. זה לא שם הלקוח שכתוב ליד "לכבוד".
+9. supplier: שם הספק המלא בדיוק כפי שמודפס בראש התעודה, כולל "בע״מ" אם כתוב (למשל "בצרה כפר שיתופי להתיישבות חקלאית בע״מ"). זה לא שם הלקוח שכתוב ליד "לכבוד".
 10. אם שדה לא קריא באמת, השאר null והוסף הערה ב-uncertain. אל תמציא.
 החזר JSON בלבד, במבנה:
 {"supplier":string|null,"note_number":string|null,"date":string|null,"items":[{"name":string,"qty":number|null,"unit":string|null,"unit_price":number|null,"line_total":number|null}],"subtotal":number|null,"vat_amount":number|null,"total":number|null,"vat_note":string|null,"uncertain":[string]}`;
@@ -1964,7 +1969,7 @@ function enhanceImage(blob){return new Promise(ok=>{const img=new Image();img.on
 const blobToB64=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(",")[1]);fr.readAsDataURL(b)});
 
 const AI_MODELS=["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite"];
-const SCAN_VER="12";
+const SCAN_VER="14";
 let _ai=null;
 async function geminiAI(){
   if(_ai)return _ai;
@@ -2117,7 +2122,7 @@ async function scanNote(inp){
 function applyScan(d,thumb){
   const warn=[...(d.uncertain||[])];
   // ספק
-  if(d.supplier){d.supplier=String(d.supplier).replace(/\s*(בע["״']?מ|אגודה שיתופית.*|כפר שיתופי.*|מושב שיתופי.*)$/,"").trim();const m=bestMatch(d.supplier,S.suppliers.map(x=>x.name),true);
+  if(d.supplier){d.supplier=String(d.supplier).trim();const m=bestMatch(d.supplier,S.suppliers.map(x=>x.name),true);
     if(m){nd.supplierId=S.suppliers.find(x=>x.name===m).id}
     else{const ns={id:uid(),name:String(d.supplier).trim(),phone:"",prices:{}};S.suppliers.push(ns);nd.supplierId=ns.id;warn.unshift(`נוסף ספק חדש: "${ns.name}"`)}}
   if(d.date&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)){nd.date=d.date;
@@ -2127,14 +2132,14 @@ function applyScan(d,thumb){
   const sup=S.suppliers.find(x=>x.id===nd.supplierId)||{prices:{}};
   const known=[...new Set([...Object.keys(sup.prices||{}),...allItemNames()])];
   const items=(d.items||[]).filter(i=>i&&i.name).map(i=>{
-    const raw=String(i.name).trim(),name=bestMatch(raw,known)||raw;if(name!==raw)warn.push(`"${raw}" הותאם לפריט הקיים "${name}". אם זה לא נכון, תקן.`);
+    const raw=String(i.name).trim(),fx=((S.scanFix||{})[nd.supplierId]||{})[normName(raw)],name=fx||bestMatch(raw,known)||raw;if(name!==raw&&!fx)warn.push(`"${raw}" הותאם לפריט הקיים "${name}". אם זה לא נכון, תקן.`);
     let qty=+i.qty||0,price=+i.unit_price||0;const lt=+i.line_total||0;
     if(!price&&lt&&qty)price=Math.round(lt/qty*100)/100;
     if(!qty&&lt&&price)qty=Math.round(lt/price);
     if(lt&&qty&&price&&Math.abs(qty*price-lt)>0.05*lt)warn.push(`${name}: ${qty} × ${price} לא שווה ל-${lt} שכתוב בתעודה, כדאי לבדוק`);
     return {name,qty:qty||"",price:price||""};
   });
-  if(items.length){nd.mode="items";nd.items=items}else if(d.total){nd.mode="total";nd.items=[{name:"",qty:"",price:""}];nd.total=d.total}
+  if(items.length){nd.mode="items";nd.items=items;nd._raw=(d.items||[]).filter(i=>i&&i.name).map(i=>String(i.name).trim())}else if(d.total){nd.mode="total";nd.items=[{name:"",qty:"",price:""}];nd.total=d.total}
   const sum=items.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);
   // זיהוי מע״מ
   if(vatOn()){const r=vatPct(nd.date)/100,near=(a,b)=>a&&b&&Math.abs(a-b)<=Math.max(1,b*.01);
