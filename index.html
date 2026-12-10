@@ -1244,7 +1244,7 @@ function vGoodsReport(){
   return `<h2>דוח סחורה לפי ספקים</h2>
   <div class="seg" style="margin-bottom:10px"><button class="${g.mode==="week"?"on":""}" style="flex:1" onclick="GR().mode='week';render()">שבועי</button><button class="${g.mode==="month"?"on":""}" style="flex:1" onclick="GR().mode='month';render()">חודשי</button></div>
   ${navBar(lab,"grShift(-1)","grShift(1)",isNow,"grNow()")}
-  <div class="grid g2">${st("out","buy","סה״כ סחורה",money(tot))}${st("","net","ספקים · תעודות",D.length+" · "+nN)}</div>
+  <div class="grid g2" style="margin-bottom:14px">${st("out","buy","סה״כ סחורה",money(tot))}${st("","net","ספקים · תעודות",D.length+" · "+nN)}</div>
   ${D.length?D.map(o=>`<div class="card">
     <div class="row between" style="align-items:flex-start;flex-wrap:nowrap"><div><div style="font-weight:700;font-size:16px">${esc(grSupName(o.id))}</div>
       <div class="muted" style="font-size:12.5px">${o.notes} תעודות${o.types?` · ${o.types} סוגי פרחים · ${o.qty.toLocaleString("he-IL")} חבילות`:""}</div></div>
@@ -1342,7 +1342,7 @@ function vClub(){
   const list=L.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","he"));
   const nextOf=x=>{const ds=custDates(x).map(e=>({e,n:nextOcc(e.date,today())})).sort((a,b)=>a.n.localeCompare(b.n))[0];return ds?ds.e.label+" · "+fmtD(ds.n):"אין תאריכים"};
   return `<div class="row" style="gap:8px;margin-bottom:12px"><button class="btn-p" style="flex:1" onclick="custDialog()">+ לקוח</button><button style="flex:1" onclick="bcastDialog()">הודעה לכל המועדון</button></div>
-  <div class="grid g2">${st("","net","חברי מועדון",L.length)}${st("in","in","אישרו הודעות",ok)}</div>
+  <div class="grid g2" style="margin-bottom:14px">${st("","net","חברי מועדון",L.length)}${st("in","in","אישרו הודעות",ok)}</div>
   <h2>תאריכים קרובים</h2>
   <div class="chips" style="margin-bottom:8px">${[3,7,14,30].map(d=>`<span class="chip ${c.days===d?"on":""}" onclick="CL().days=${d};save();render()">${d} ימים</span>`).join("")}</div>
   <div class="card">${up.length?`<div class="list">${up.map(clubRow).join("")}</div>`:emptyState("cal","אין תאריכים קרובים",`בטווח של ${c.days} הימים הקרובים`)}</div>
@@ -1452,7 +1452,7 @@ function vStaff(){
   return `<h2>עובדים ומקדמות</h2>
   <div class="row" style="gap:8px;margin-bottom:10px"><button class="btn-p" style="flex:1" onclick="advDialog()">+ מקדמה</button><button style="flex:1" onclick="staffDialog()">+ עובד</button></div>
   ${W.length?`${navBar(monthLabel(m),"ui.am=shiftMonth(AM(),-1);render()","ui.am=shiftMonth(AM(),1);render()",isNow,"ui.am=thisMonth();render()")}
-  <div class="grid g2">${st("out","out","מקדמות בחודש",money(totM))}${st("net","net","נשאר לקזז",money(totO))}</div>
+  <div class="grid g2" style="margin-bottom:14px">${st("out","out","מקדמות בחודש",money(totM))}${st("net","net","נשאר לקזז",money(totO))}</div>
   ${R.map(r=>`<div class="card">
     <div class="row between" style="align-items:flex-start;flex-wrap:nowrap"><div style="cursor:pointer" onclick="staffDialog('${r.w.id}')"><div style="font-weight:700;font-size:16px">${esc(r.w.name)}</div>
       <div class="muted" style="font-size:12.5px">${r.w.salary?"שכר חודשי "+money(r.w.salary):"לא הוזן שכר · לחץ לעריכה"}</div></div>
@@ -1954,8 +1954,9 @@ const SCAN_PROMPT=`אתה מומחה לקריאת תעודות משלוח (תע�
 8. התמונה עשויה להיות מסובבת, עקומה, מוצללת או מקופלת, מצולמת בתאורה חלשה, בשמש חזקה, עם צל של יד או טלפון, עם השתקפות פלאש או בתאורה צהובה. קרא כל אזור לפי החלק הברור בו. קרא אותה בכל זאת. מספר שנמחק ונכתב לידו מספר אחר: קח את המספר החדש. התעלם מחותמות, חתימות ומספרי טלפון.
 9. supplier: שם הספק המלא בדיוק כפי שמודפס בראש התעודה, כולל "בע״מ" אם כתוב (למשל "בצרה כפר שיתופי להתיישבות חקלאית בע״מ"). זה לא שם הלקוח שכתוב ליד "לכבוד".
 10. אסור לנחש. אם מילה, שם או מספר לא ברורים לך, השאר בשדה הזה null (גם בשם פריט), והוסף ל-uncertain משפט קצר בעברית שמסביר מה לא ברור, למשל "שורה 1: שם הפריט לא ברור" או "שורה 2: המחיר לא ברור". עדיף שדה ריק על פני ניחוש.
+11. ביטחון: לכל שם פריט, כמות ומחיר, וגם לתאריך ולסה״כ, ציין "high" רק אם אתה בטוח לגמרי במה שכתוב, אחרת "low". בכתב יד, כל מילה או ספרה שאפשר לקרוא ביותר מדרך אחת היא "low". בשדה שסימנת "low" כתוב null, והסבר ב-uncertain מה לא ברור.
 החזר JSON בלבד, במבנה:
-{"supplier":string|null,"note_number":string|null,"date":string|null,"items":[{"name":string,"qty":number|null,"unit":string|null,"unit_price":number|null,"line_total":number|null}],"subtotal":number|null,"vat_amount":number|null,"total":number|null,"vat_note":string|null,"uncertain":[string]}`;
+{"supplier":string|null,"note_number":string|null,"date":string|null,"date_conf":"high"|"low","items":[{"name":string|null,"name_conf":"high"|"low","qty":number|null,"qty_conf":"high"|"low","unit":string|null,"unit_price":number|null,"line_total":number|null,"price_conf":"high"|"low"}],"subtotal":number|null,"vat_amount":number|null,"total":number|null,"total_conf":"high"|"low","vat_note":string|null,"uncertain":[string]}`;
 
 function resizeImage(file,max=1800){return new Promise((ok,no)=>{const img=new Image();img.onload=()=>{let w=img.width,h=img.height;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
   const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
@@ -1977,7 +1978,7 @@ function enhanceImage(blob){return new Promise(ok=>{const img=new Image();img.on
 const blobToB64=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(",")[1]);fr.readAsDataURL(b)});
 
 const AI_MODELS=["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite"];
-const SCAN_VER="15";
+const SCAN_VER="16";
 let _ai=null;
 async function geminiAI(){
   if(_ai)return _ai;
@@ -2128,6 +2129,14 @@ async function scanNote(inp){
   }finally{clearInterval(tick);box.classList.remove("busy")}
 }
 function applyScan(d,thumb){
+  // לא מנחשים: כל שדה שהסורק לא בטוח בו נשאר ריק
+  d=d||{};d.uncertain=d.uncertain||[];
+  (d.items||[]).forEach((i,k)=>{if(!i)return;const L=x=>String(x||"").toLowerCase()==="low";
+    if(L(i.name_conf)&&i.name){i.name=null}
+    if(L(i.qty_conf))i.qty=null;
+    if(L(i.price_conf)){i.unit_price=null;i.line_total=null}});
+  if(String(d.date_conf||"").toLowerCase()==="low"&&d.date){d.date=null;d.uncertain.push("התאריך לא ברור, מלא ידנית")}
+  if(String(d.total_conf||"").toLowerCase()==="low"){d.total=null;d.subtotal=null;d.vat_amount=null;d.uncertain.push("הסה״כ בתעודה לא ברור, בדוק אותו ידנית")}
   const warn=[];
   // ספק
   if(d.supplier){d.supplier=String(d.supplier).trim();const m=bestMatch(d.supplier,S.suppliers.map(x=>x.name),true);
@@ -2146,7 +2155,7 @@ function applyScan(d,thumb){
     const raw=String(i.name||"").trim(),fx=((S.scanFix||{})[nd.supplierId]||{})[normName(raw)],name=raw?(fx||bestMatch(raw,known)||raw):"";if(raw&&name!==raw&&!fx)warn.push(`"${raw}" הותאם לפריט הקיים "${name}". אם זה לא נכון, תקן.`);
     let qty=+i.qty||0,price=+i.unit_price||0;const lt=+i.line_total||0;
     if(!price&&lt&&qty)price=Math.round(lt/qty*100)/100;
-    if(!qty&&lt&&price)qty=Math.round(lt/price);
+    if(!qty&&lt&&price&&Math.abs(lt/price-Math.round(lt/price))<0.01)qty=Math.round(lt/price);
     if(!qty)addU(ix,`שורה ${ix+1}${name?" ("+name+")":""}: הכמות לא ברורה`);
     if(!price)addU(ix,`שורה ${ix+1}${name?" ("+name+")":""}: המחיר לא ברור`);
     if(lt&&qty&&price&&Math.abs(qty*price-lt)>0.01*lt+0.01)warn.push(`${name||"שורה "+(ix+1)}: ${qty} × ${price} לא שווה ל-${lt} שכתוב בתעודה, כדאי לבדוק`);
