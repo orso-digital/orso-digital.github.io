@@ -1978,7 +1978,7 @@ function enhanceImage(blob){return new Promise(ok=>{const img=new Image();img.on
 const blobToB64=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(",")[1]);fr.readAsDataURL(b)});
 
 const AI_MODELS=["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite"];
-const SCAN_VER="17";
+const SCAN_VER="18";
 let _ai=null;
 async function geminiAI(){
   if(_ai)return _ai;
@@ -2020,27 +2020,27 @@ function noteConsistent(d){if(!d||!(d.items||[]).length&&!d.total)return false;c
 const logErr=(m,e)=>{(window.__scanErrs=window.__scanErrs||[]).push(m+": "+String(e&&e.message||e));console.warn(m,e)};
 // מהיר: מודל קל ומודל מדויק במקביל. אם הקל מחזיר תוצאה שהחשבון שלה מסתדר — לוקחים אותה מיד.
 // סריקה: תמונה אחת קטנה, מודל אחד בכל פעם, ומעבר אוטומטי למודל גיבוי אם יש עומס/תקלה — בלי שהמשתמש יצטרך לסרוק שוב
-const SCAN_MODELS=[["gemini-3.8-flash",30000],["gemini-3.6-flash",25000],["gemini-3.5-flash-lite",20000]];
+const SCAN_MODELS=[["gemini-3.8-flash",35000],["gemini-3.5-flash-lite",25000],["gemini-3.6-flash",30000]];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function scanStatus(t){const el=document.querySelector("#scanOut .scan-status");if(el&&el.childNodes[1])el.childNodes[1].textContent=" "+t+" "}
+// מהיר ובטוח: מתחילים במודל המדויק. אם אין תשובה תוך כמה שניות, מפעילים במקביל גם מודל מהיר (מכסה נפרדת),
+// ולוקחים את התשובה הראשונה שמגיעה. אם יש שגיאה — עוברים מיד לבא בתור, בלי לחכות.
 async function readDirect(blob,mime){
   const enh=mime==="image/jpeg"?await enhanceImage(blob):null;
   const data=await blobToB64(enh||blob);
   const parts=[SCAN_PROMPT,{inlineData:{data,mimeType:enh?"image/jpeg":mime}}];
-  let last,firstOk=null;
-  for(let k=0;k<SCAN_MODELS.length;k++){
-    const [m,ms]=SCAN_MODELS[k];
-    if(k>0)scanStatus(k===1?"עוד רגע, מנסה שוב…":"מנסה דרך נוספת…");
-    try{
-      return await directGenerate(m,parts,ms); // התוצאה הראשונה שמגיעה — בלי לחכות לבדיקה כפולה
-    }catch(e){
-      last=e;logErr(m,e);const t=String(e&&e.message||e.code||"");
-      if(/\b(400|401|403)\b|api key|permission|not been used|disabled/i.test(t)&&!/\b404\b/.test(t))throw e; // בעיית מפתח — אין טעם לנסות שוב
-      if(/\b429\b|quota|exhausted/i.test(t))await sleep(1500);
-    }
-  }
-  if(firstOk)return firstOk;
-  throw last;
+  const keyErr=t=>/\b(400|401|403)\b|api key|permission|not been used|disabled/i.test(t)&&!/\b404\b/.test(t);
+  return await new Promise((resolve,reject)=>{
+    let done=false,started=0,running=0,last=null;const timers=[];
+    const finish=(ok,v)=>{if(done)return;done=true;timers.forEach(clearTimeout);ok?resolve(v):reject(v)};
+    const start=()=>{if(done||started>=SCAN_MODELS.length)return;const [m,ms]=SCAN_MODELS[started++];running++;
+      if(started>1)scanStatus("קורא במקביל בדרך מהירה…");
+      directGenerate(m,parts,ms).then(d=>finish(true,d),e=>{running--;last=e;logErr(m,e);const t=String(e&&e.message||e.code||"");
+        if(keyErr(t))return finish(false,e);
+        if(started<SCAN_MODELS.length)start();else if(!running)finish(false,last)})};
+    start();
+    timers.push(setTimeout(()=>{if(!done&&started<2)start()},7000));
+  });
 }
 async function readWithGemini(blob,mime){
   if(FB.cfg&&!FB.aiKeyLoaded){try{const a=await firebase.firestore().doc("shops/ai").get();FB.aiKey=a.exists?a.data().key:"";}catch(_){}FB.aiKeyLoaded=true}
