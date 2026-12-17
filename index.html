@@ -1758,8 +1758,16 @@ function updTot(){const e=document.getElementById("nTot"),inp=document.getElemen
   if(h&&it&&fixOn(tmp))h.textContent="הסכומים מותאמים בדיוק לתעודה"+(+tmp.adj?` (עיגול/הנחה של ${sMoney(tmp.adj)} כמו שכתוב בה)`:"")+"."}
 function supKey(x){return String(x||"").normalize("NFKC").replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,"").replace(/["'״׳`”“’‘.,\-־–_\s]/g,"").toLowerCase()}
 function supByName(nm){nm=String(nm||"").trim();const k=supKey(nm);return S.suppliers.find(x=>x.name.trim()===nm)||(k?S.suppliers.find(x=>supKey(x.name)===k):undefined)}
-/* ספקים כפולים: אותו שם (בלי להתחשב ברווחים וסימני פיסוק) */
-function supDups(){const by={};S.suppliers.forEach(s=>{const k=supKey(s.name);if(k)(by[k]=by[k]||[]).push(s)});return Object.values(by).filter(g=>g.length>1)}
+/* אותו ספק בשם קצת אחר: שם זהה, כמעט זהה, או אותן שתי מילים ראשונות (למשל "אור השחר"), חוץ ממילים כלליות */
+const SUP_GEN=new Set(["משק","פרח","פרחי","פרחים","חברת","חברה","גידול","גידולי","שיווק","ושיווק","משתלת","משתלות","חוות","אחים","האחים"]);
+function supHead(x){const w=String(x||"").replace(/["'״׳`]/g,"").split(/[^\p{L}\d]+/u).filter(Boolean).slice(0,2);return w.length===2&&w.every(y=>y.length>1)&&!w.every(y=>SUP_GEN.has(y))?w.join(" "):""}
+function supSame(a,b){const ka=supKey(a),kb=supKey(b);if(!ka||!kb)return false;if(ka===kb)return true;
+  if(Math.min(ka.length,kb.length)>=6&&1-lev(ka,kb)/Math.max(ka.length,kb.length)>=.85)return true;
+  const h=supHead(a);return !!h&&h===supHead(b)}
+function supDups(){const no=new Set(S.notDup||[]),left=S.suppliers.slice(),out=[],cnt=id=>S.notes.filter(n=>n.supplierId===id).length;
+  while(left.length){const g=[left.shift()];for(let i=0;i<g.length;i++)for(let k=left.length-1;k>=0;k--)if(supSame(g[i].name,left[k].name)&&!no.has([g[i].id,left[k].id].sort().join("|")))g.push(...left.splice(k,1));
+    if(g.length>1)out.push(g.map(x=>({x,c:cnt(x.id)})).sort((a,b)=>b.c-a.c).map(o=>o.x))}
+  return out}
 function supOpen(id){return r2(S.notes.filter(n=>n.supplierId===id&&n.status!=="paid").reduce((a,n)=>a+noteTotal(n),0))}
 /* מאחד ספקים לכרטיס הראשון: תעודות, מחירונים, תיקוני סריקה ודירוגים. במחיר שונה לאותו פריט נשאר המחיר מהכרטיס עם התעודה האחרונה */
 function mergeSup(ids){
@@ -1776,15 +1784,18 @@ function mergeSup(ids){
 }
 function mergeRun(groups,msg){const before=JSON.stringify(S);groups.forEach(mergeSup);save();render();
   toastUndo(msg,()=>{S=JSON.parse(before);save();render();toast("האיחוד בוטל")})}
-async function mergeDups(){const D=supDups();if(!D.length)return;
-  if(!await ask(`לאחד את הכרטיסים הכפולים של ${D.map(g=>g[0].name.trim()).join(", ")}? כל התעודות, החובות והמחירונים יעברו לכרטיס אחד לכל ספק.`))return;
-  mergeRun(supDups().map(g=>g.map(x=>x.id)),"הספקים אוחדו")}
+function dupGroup(id){return supDups().find(g=>g.some(x=>x.id===id))}
+async function mergeDups(id){const g=dupGroup(id);if(!g)return;
+  if(!await ask(`לאחד ${g.length} כרטיסים לכרטיס אחד בשם "${g[0].name.trim()}"? כל התעודות, החובות והמחירונים יעברו אליו.`))return;
+  mergeRun([g.map(x=>x.id)],"הספקים אוחדו")}
+async function notDups(id){const g=dupGroup(id);if(!g||!await ask("אלה ספקים שונים? לא נציע יותר לאחד אותם."))return;
+  S.notDup=S.notDup||[];g.forEach((a,i)=>g.slice(i+1).forEach(b=>S.notDup.push([a.id,b.id].sort().join("|"))));save();render()}
 async function mergeInto(id){const to=v("sMg");if(!to)return toast("נא לבחור ספק");
   if(!await ask(`לאחד את "${supName(id)}" לתוך "${supName(to)}"? כל התעודות, החובות והמחירון יעברו אליו.`))return;
   dlg.close();mergeRun([[to,id]],"הספקים אוחדו")}
 function vDups(){const D=supDups();if(!D.length)return "";
-  return `<div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 4px">נמצאו ספקים כפולים</h3><div class="list">${D.map(g=>`<div class="it"><div class="main"><div class="t">${esc(g[0].name)}</div><div class="s">${g.length} כרטיסים · ${g.map(x=>Object.keys(x.prices||{}).length+" פריטים").join(", ")}</div></div><span class="amt ${g.some(x=>supOpen(x.id))?"neg":""}">${money(g.reduce((a,x)=>a+supOpen(x.id),0))}</span></div>`).join("")}</div>
-   <button class="btn-p" style="width:100%;margin-top:10px" onclick="mergeDups()">איחוד הכפילויות</button></div>`}
+  return `<div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 4px">ספקים שנראים כפולים</h3>${D.map(g=>`<div style="padding:12px 0;border-top:1px solid var(--line)">${g.map(x=>{const d=supOpen(x.id);return `<div class="row between" style="flex-wrap:nowrap;gap:10px;font-size:14px;margin-bottom:5px"><span>${esc(x.name)}</span><b style="white-space:nowrap" class="${d?"neg":""}">${d?money(d):"אין חוב"}</b></div>`}).join("")}
+   <div class="row" style="margin-top:8px;gap:8px"><button class="btn-p" style="flex:1" onclick="mergeDups('${g[0].id}')">איחוד ל־1</button><button onclick="notDups('${g[0].id}')">ספקים שונים</button></div></div>`).join("")}</div>`}
 function supType(val){const m=supByName(val);nd.supplierId=m?m.id:"";if(m&&m.vat&&vatOn())nd.vat=m.vat;supList(!!String(val).trim()&&!m);supSugg();drawLines()}
 function supPick(id){nd.supplierId=id;{const sp=S.suppliers.find(x=>x.id===id);if(sp&&sp.vat&&vatOn())nd.vat=sp.vat}const i=document.getElementById("nSin");if(i)i.value=supName(id);supList(false);supSugg();drawLines()}
 function supList(open,all){const L=document.getElementById("nSlist"),inp=document.getElementById("nSin");if(!L||!inp)return;
@@ -2173,8 +2184,8 @@ function applyScan(d,thumb){
   if(String(d.total_conf||"").toLowerCase()==="low"){d.total=null;d.subtotal=null;d.vat_amount=null;d.uncertain.push("הסה״כ בתעודה לא ברור, בדוק אותו ידנית")}
   const warn=[];let newSup="";
   // ספק (ספק חדש נוסף לרשימה רק בשמירת התעודה)
-  if(d.supplier){d.supplier=String(d.supplier).trim();const m=(supByName(d.supplier)||{}).name||bestMatch(d.supplier,S.suppliers.map(x=>x.name),true);
-    if(m){nd.supplierId=S.suppliers.find(x=>x.name===m).id}
+  if(d.supplier){d.supplier=String(d.supplier).trim();const m=(supByName(d.supplier)||{}).name||(S.suppliers.find(x=>supSame(x.name,d.supplier))||{}).name||bestMatch(d.supplier,S.suppliers.map(x=>x.name),true);
+    if(m){nd.supplierId=S.suppliers.find(x=>x.name===m).id;if(supKey(m)!==supKey(d.supplier))warn.unshift(`הספק "${d.supplier}" הותאם לספק הקיים "${m}". אם זה לא נכון, תקן.`)}
     else{nd.supplierId="";newSup=d.supplier}}
   if(d.date&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)){nd.date=d.date;
     const diff=Math.round((new Date(d.date)-new Date(today()))/864e5);
