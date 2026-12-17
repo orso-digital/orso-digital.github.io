@@ -761,6 +761,9 @@ function fixedEntries(from,to){
   }
   return out;
 }
+/* תצוגה שבועית: כל הוצאה קבועה פעילה נספרת במלואה בכל שבוע, לא רק בשבוע של יום החיוב */
+function weekFixed(from,to){return S.fixed.filter(f=>f.start&&f.start<=to&&(!f.end||f.end>=from)).reduce((a,f)=>a+txGross({amount:f.amount,vat:f.vat,date:to}),0)}
+function weekSummary(from,to){const s=summary(from,to),fixed=weekFixed(from,to),exp=s.other+fixed+s.buy;return {...s,fixed,exp,net:s.inc-exp}}
 /* כל התנועות הכספיות (לפי אמצעי תשלום) */
 function ledger(from,to){
   const rows=S.tx.filter(t=>t.date>=from&&t.date<=to).map(t=>({...t,base:+t.amount||0,amount:txGross(t)}));
@@ -953,7 +956,7 @@ function methodBreak(a,b){
   return `<h2>לפי אמצעי תשלום</h2><div class="card"><div class="tbl"><table><tr><th>אמצעי</th><th>נכנס</th><th>יצא</th><th>מאזן</th></tr>${rows.map(([m,i,e])=>`<tr><td>${m}</td><td class="n pos">${money(i)}</td><td class="n neg">${money(e)}</td><td class="n ${i-e>=0?"pos":"neg"}">${sMoney(i-e)}</td></tr>`).join("")}</table></div></div>`;
 }
 function vHome(){
-  const [ws,we]=periodRange(),s=summary(ws,we);
+  const [ws,we]=periodRange(),isWk=(ui.period||"week")==="week",s=isWk?weekSummary(ws,we):summary(ws,we);
   const now=new Date(),ms=iso(new Date(now.getFullYear(),now.getMonth(),1)),me=iso(new Date(now.getFullYear(),now.getMonth()+1,0));
   const m=summary(ms,me);
   const open=S.notes.filter(n=>n.status!=="paid");
@@ -970,7 +973,8 @@ function vHome(){
   ${clubReminders()}
   ${periodBar()}
   ${statBlock(s)}
-  ${(ui.period||"week")==="week"?`<h2>החודש (${MONTHS[now.getMonth()]})</h2>${statBlock(m)}`:""}
+  ${isWk&&s.fixed?`<p class="muted" style="font-size:12.5px;margin:8px 2px 0">בהוצאות כלולות כל ההוצאות הקבועות: ${money(s.fixed)} בכל שבוע. בסיכום החודשי הן נספרות פעם אחת.</p>`:""}
+  ${isWk?`<h2>החודש (${MONTHS[now.getMonth()]})</h2>${statBlock(m)}`:""}
   ${methodBreak(ws,we)}
   ${vatCard()}
   ${homeExtras()}
@@ -1035,10 +1039,11 @@ function vSuppliers(){
   const sum=notes.reduce((a,n)=>a+noteTotal(n),0);
   return `
   <div class="row" style="margin-bottom:12px"><button class="btn-p" style="flex:1" onclick="noteDialog()">+ תעודת משלוח</button><button style="flex:1" onclick="supplierDialog()">+ ספק חדש</button></div>
+  ${vDups()}
   ${vDebts()}
   <h2>ספקים</h2>
   <div class="card list">${S.suppliers.length?S.suppliers.map(s=>{const o=S.notes.filter(n=>n.supplierId===s.id&&n.status!=="paid");const d=o.reduce((a,n)=>a+noteTotal(n),0);
-    return `<div class="it click" onclick="supplierDialog('${s.id}')"><span class="av sup">${esc(s.name.trim()[0]||"?")}</span><div class="main"><div class="t">${esc(s.name)}</div><div class="s">${Object.keys(s.prices||{}).length} פריטים במחירון${s.phone?" · "+esc(s.phone):""}</div></div>${d?`<span class="amt neg">${money(d)}</span>`:`<span class="badge paid">אין חוב</span>`}</div>`}).join(""):emptyState("truck","עוד אין ספקים","הוסף ספק עם המחירון שלו",`<button class="btn-p" onclick="supplierDialog()">+ ספק חדש</button>`)}</div>
+    return `<div class="it click" onclick="supplierDialog('${s.id}')"><span class="av sup">${esc(s.name.trim()[0]||"?")}</span><div class="main"><div class="t">${esc(s.name)}</div><div class="s">${Object.keys(s.prices||{}).length} פריטים במחירון${d?` · ${o.length} תעודות פתוחות`:(c=>c?` · ${c} תעודות, כולן סומנו כשולמו`:" · אין תעודות")(S.notes.filter(n=>n.supplierId===s.id).length)}${s.phone?" · "+esc(s.phone):""}</div></div>${d?`<span class="amt neg">${money(d)}</span>`:`<span class="badge paid">אין חוב</span>`}</div>`}).join(""):emptyState("truck","עוד אין ספקים","הוסף ספק עם המחירון שלו",`<button class="btn-p" onclick="supplierDialog()">+ ספק חדש</button>`)}</div>
   <h2>תעודות משלוח</h2>
   <div class="card">
     <div class="chips">${[["open","פתוחות"],["paid","שולמו"],["all","הכול"]].map(([k,l])=>`<span class="chip ${nf.status===k?"on":""}" onclick="ui.noteF.status='${k}';render()">${l}</span>`).join("")}</div>
@@ -1690,12 +1695,14 @@ function supplierDialog(id){
   openDlg(s?"עריכת ספק":"ספק חדש",`<label>שם הספק</label><input id="sN" value="${s?esc(s.name):""}">
    <label>טלפון (לא חובה)</label><input id="sP" type="tel" value="${s?esc(s.phone||""):""}">
    <h3 style="margin-top:16px">מחירון של הספק</h3><p class="muted" style="font-size:12.5px;margin:-4px 0 8px">המחירים ימולאו אוטומטית בתעודה, ותמיד אפשר לשנות אותם ידנית.</p>
-   <div id="pr"></div><button class="btn-s" onclick="priceRows.push({n:'',p:''});drawPR()">+ פריט</button>`,
+   <div id="pr"></div><button class="btn-s" onclick="priceRows.push({n:'',p:''});drawPR()">+ פריט</button>
+   ${s&&S.suppliers.length>1?`<h3 style="margin-top:18px">איחוד עם ספק אחר</h3><p class="muted" style="font-size:12.5px;margin:-4px 0 8px">אם אותו ספק רשום גם בשם אחר, אפשר להעביר את כל התעודות והמחירון לכרטיס השני.</p><div class="row" style="flex-wrap:nowrap"><select id="sMg" aria-label="ספק לאיחוד" style="flex:1;min-width:0"><option value="">בחר ספק…</option>${S.suppliers.filter(x=>x.id!==id).sort((a,b)=>a.name.localeCompare(b.name,"he")).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select><button type="button" onclick="mergeInto('${id}')">איחוד</button></div>`:""}`,
    `<button class="btn-p" onclick="saveSupplier('${id||""}')">שמירה</button><button onclick="dlg.close()">ביטול</button>${s?`<button class="btn-x" style="margin-inline-start:auto;color:var(--red)" onclick="delSupplier('${id}')">מחיקה</button>`:""}`);drawPR();
 }
 function drawPR(){document.getElementById("pr").innerHTML=priceRows.map((r,i)=>`<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><input style="flex:2" placeholder="שם הפריט" value="${esc(r.n)}" oninput="priceRows[${i}].n=this.value"><input style="flex:1" type="number" step="0.01" inputmode="decimal" placeholder="מחיר" value="${r.p}" oninput="priceRows[${i}].p=this.value"><button class="btn-x" onclick="priceRows.splice(${i},1);drawPR()">✕</button></div>`).join("")}
 function saveSupplier(id){
   const name=v("sN").trim();if(!name)return toast("נא להזין שם ספק");
+  {const cur=id?S.suppliers.find(x=>x.id===id):null;if(!(cur&&supKey(cur.name)===supKey(name))&&S.suppliers.some(x=>x.id!==id&&supKey(x.name)===supKey(name)))return toast("כבר יש ספק בשם הזה ברשימה",1)}
   const prices={};priceRows.forEach(r=>{if(r.n.trim())prices[r.n.trim()]=parseFloat(r.p)||0});
   if(id)Object.assign(S.suppliers.find(x=>x.id===id),{name,phone:v("sP").trim(),prices});else S.suppliers.push({id:uid(),name,phone:v("sP").trim(),prices});
   save();dlg.close();render();toast("הספק נשמר");
@@ -1749,7 +1756,35 @@ function updTot(){const e=document.getElementById("nTot"),inp=document.getElemen
   if(vb){const b=noteBase(tmp),vv=noteVat(tmp),tt=noteTotal(tmp);
     vb.innerHTML=b&&tmp.vat==="plus"?`<span>סכום בסיסי <b>${money(tt-vv)}</b></span><span>מע״מ <bdi dir="ltr">${vatPct(tmp.date)}%</bdi> <b>${money(vv)}</b></span><span>כולל מע״מ <b>${money(tt)}</b></span>`:""}
   if(h&&it&&fixOn(tmp))h.textContent="הסכומים מותאמים בדיוק לתעודה"+(+tmp.adj?` (עיגול/הנחה של ${sMoney(tmp.adj)} כמו שכתוב בה)`:"")+"."}
-function supByName(nm){nm=String(nm||"").trim();return S.suppliers.find(x=>x.name.trim()===nm)}
+function supKey(x){return String(x||"").normalize("NFKC").replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,"").replace(/["'״׳`”“’‘.,\-־–_\s]/g,"").toLowerCase()}
+function supByName(nm){nm=String(nm||"").trim();const k=supKey(nm);return S.suppliers.find(x=>x.name.trim()===nm)||(k?S.suppliers.find(x=>supKey(x.name)===k):undefined)}
+/* ספקים כפולים: אותו שם (בלי להתחשב ברווחים וסימני פיסוק) */
+function supDups(){const by={};S.suppliers.forEach(s=>{const k=supKey(s.name);if(k)(by[k]=by[k]||[]).push(s)});return Object.values(by).filter(g=>g.length>1)}
+function supOpen(id){return r2(S.notes.filter(n=>n.supplierId===id&&n.status!=="paid").reduce((a,n)=>a+noteTotal(n),0))}
+/* מאחד ספקים לכרטיס הראשון: תעודות, מחירונים, תיקוני סריקה ודירוגים. במחיר שונה לאותו פריט נשאר המחיר מהכרטיס עם התעודה האחרונה */
+function mergeSup(ids){
+  const g=ids.map(id=>S.suppliers.find(x=>x.id===id)).filter(Boolean);if(g.length<2)return;
+  const main=g[0],rest=new Set(g.slice(1).map(x=>x.id)),last=id=>S.notes.reduce((m,n)=>n.supplierId===id&&n.date>m?n.date:m,"");
+  const ord=g.map(x=>({x,d:last(x.id)})).sort((a,b)=>a.d.localeCompare(b.d)).map(o=>o.x),newest=ord[ord.length-1];
+  main.prices=Object.assign({},...ord.map(x=>x.prices||{}));
+  main.phone=main.phone||(g.find(x=>x.phone)||{}).phone||"";if(newest.vat)main.vat=newest.vat;
+  S.notes.forEach(n=>{if(rest.has(n.supplierId))n.supplierId=main.id});
+  if(S.scanFix)rest.forEach(id=>{if(S.scanFix[id]){S.scanFix[main.id]={...S.scanFix[id],...S.scanFix[main.id]};delete S.scanFix[id]}});
+  (S.periods||[]).forEach(p=>{if(p.ratings)Object.keys(p.ratings).forEach(k=>{const i=k.indexOf("|"),sid=k.slice(0,i);if(rest.has(sid)){const nk=main.id+k.slice(i);if(!p.ratings[nk])p.ratings[nk]=p.ratings[k];delete p.ratings[k]}})});
+  S.suppliers=S.suppliers.filter(x=>!rest.has(x.id));
+  [ui.f,ui.noteF,ui.g].forEach(o=>{if(o&&rest.has(o.supplier))o.supplier=main.id});
+}
+function mergeRun(groups,msg){const before=JSON.stringify(S);groups.forEach(mergeSup);save();render();
+  toastUndo(msg,()=>{S=JSON.parse(before);save();render();toast("האיחוד בוטל")})}
+async function mergeDups(){const D=supDups();if(!D.length)return;
+  if(!await ask(`לאחד את הכרטיסים הכפולים של ${D.map(g=>g[0].name.trim()).join(", ")}? כל התעודות, החובות והמחירונים יעברו לכרטיס אחד לכל ספק.`))return;
+  mergeRun(supDups().map(g=>g.map(x=>x.id)),"הספקים אוחדו")}
+async function mergeInto(id){const to=v("sMg");if(!to)return toast("נא לבחור ספק");
+  if(!await ask(`לאחד את "${supName(id)}" לתוך "${supName(to)}"? כל התעודות, החובות והמחירון יעברו אליו.`))return;
+  dlg.close();mergeRun([[to,id]],"הספקים אוחדו")}
+function vDups(){const D=supDups();if(!D.length)return "";
+  return `<div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 4px">נמצאו ספקים כפולים</h3><div class="list">${D.map(g=>`<div class="it"><div class="main"><div class="t">${esc(g[0].name)}</div><div class="s">${g.length} כרטיסים · ${g.map(x=>Object.keys(x.prices||{}).length+" פריטים").join(", ")}</div></div><span class="amt ${g.some(x=>supOpen(x.id))?"neg":""}">${money(g.reduce((a,x)=>a+supOpen(x.id),0))}</span></div>`).join("")}</div>
+   <button class="btn-p" style="width:100%;margin-top:10px" onclick="mergeDups()">איחוד הכפילויות</button></div>`}
 function supType(val){const m=supByName(val);nd.supplierId=m?m.id:"";if(m&&m.vat&&vatOn())nd.vat=m.vat;supList(!!String(val).trim()&&!m);supSugg();drawLines()}
 function supPick(id){nd.supplierId=id;{const sp=S.suppliers.find(x=>x.id===id);if(sp&&sp.vat&&vatOn())nd.vat=sp.vat}const i=document.getElementById("nSin");if(i)i.value=supName(id);supList(false);supSugg();drawLines()}
 function supList(open,all){const L=document.getElementById("nSlist"),inp=document.getElementById("nSin");if(!L||!inp)return;
@@ -2136,11 +2171,11 @@ function applyScan(d,thumb){
     if(L(i.price_conf)){i.unit_price=null;i.line_total=null}});
   if(String(d.date_conf||"").toLowerCase()==="low"&&d.date){d.date=null;d.uncertain.push("התאריך לא ברור, מלא ידנית")}
   if(String(d.total_conf||"").toLowerCase()==="low"){d.total=null;d.subtotal=null;d.vat_amount=null;d.uncertain.push("הסה״כ בתעודה לא ברור, בדוק אותו ידנית")}
-  const warn=[];
-  // ספק
-  if(d.supplier){d.supplier=String(d.supplier).trim();const m=bestMatch(d.supplier,S.suppliers.map(x=>x.name),true);
+  const warn=[];let newSup="";
+  // ספק (ספק חדש נוסף לרשימה רק בשמירת התעודה)
+  if(d.supplier){d.supplier=String(d.supplier).trim();const m=(supByName(d.supplier)||{}).name||bestMatch(d.supplier,S.suppliers.map(x=>x.name),true);
     if(m){nd.supplierId=S.suppliers.find(x=>x.name===m).id}
-    else{const ns={id:uid(),name:String(d.supplier).trim(),phone:"",prices:{}};S.suppliers.push(ns);nd.supplierId=ns.id;warn.unshift(`נוסף ספק חדש: "${ns.name}"`)}}
+    else{nd.supplierId="";newSup=d.supplier}}
   if(d.date&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)){nd.date=d.date;
     const diff=Math.round((new Date(d.date)-new Date(today()))/864e5);
     if(diff>3||diff<-45)warn.unshift(`התאריך בתעודה הוא ${d.date.split("-").reverse().join(".")}, ${diff>0?"בעתיד":"לפני יותר מחודש"}. התעודה תיכנס לחודש של התאריך הזה ולא לחודש הנוכחי. אם זו טעות, תקן את התאריך למטה.`)}
@@ -2182,7 +2217,7 @@ function applyScan(d,thumb){
   {const tt=noteTotal({...nd,mode:items.length?"items":"total"});
    if(items.length&&d.total&&Math.abs(tt-d.total)>Math.max(1,d.total*.01))warn.push(`הסכום שחושב ${money(tt)} שונה מהסה״כ בתעודה ${money(d.total)}. כדאי לבדוק את הפריטים ואת בחירת המע״מ.`)}
   // רענון השדות בחלון
-  const si=document.getElementById("nSin");if(si){si.value=(S.suppliers.find(x=>x.id===nd.supplierId)||{}).name||"";supSugg()}
+  const si=document.getElementById("nSin");if(si){si.value=(S.suppliers.find(x=>x.id===nd.supplierId)||{}).name||newSup;supSugg()}
   document.getElementById("nD").value=nd.date;document.getElementById("nNo").value=nd.no||"";
   drawLines();
   document.getElementById("scanOut").innerHTML=`<div class="scan-ok">${thumb?`<img src="${thumb}" alt="התעודה שנסרקה" onclick="this.classList.toggle('big')">`:""}
