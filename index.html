@@ -761,8 +761,8 @@ function fixedEntries(from,to){
   }
   return out;
 }
-/* תצוגה שבועית: כל הוצאה קבועה פעילה נספרת במלואה בכל שבוע, לא רק בשבוע של יום החיוב */
-function weekFixed(from,to){return S.fixed.filter(f=>f.start&&f.start<=to&&(!f.end||f.end>=from)).reduce((a,f)=>a+txGross({amount:f.amount,vat:f.vat,date:to}),0)}
+/* תצוגה שבועית: רבע מכל הוצאה קבועה חודשית בכל שבוע (4 שבועות בחודש), לא רק בשבוע של יום החיוב */
+function weekFixed(from,to){return r2(S.fixed.filter(f=>f.start&&f.start<=to&&(!f.end||f.end>=from)).reduce((a,f)=>a+txGross({amount:f.amount,vat:f.vat,date:to}),0)/4)}
 function weekSummary(from,to){const s=summary(from,to),fixed=weekFixed(from,to),exp=s.other+fixed+s.buy;return {...s,fixed,exp,net:s.inc-exp}}
 /* כל התנועות הכספיות (לפי אמצעי תשלום) */
 function ledger(from,to){
@@ -973,7 +973,7 @@ function vHome(){
   ${clubReminders()}
   ${periodBar()}
   ${statBlock(s)}
-  ${isWk&&s.fixed?`<p class="muted" style="font-size:12.5px;margin:8px 2px 0">בהוצאות כלולות כל ההוצאות הקבועות: ${money(s.fixed)} בכל שבוע. בסיכום החודשי הן נספרות פעם אחת.</p>`:""}
+  ${isWk&&s.fixed?`<p class="muted" style="font-size:12.5px;margin:8px 2px 0">בהוצאות כלול החלק השבועי של ההוצאות הקבועות: ${money(s.fixed)} (רבע מהסכום החודשי).</p>`:""}
   ${isWk?`<h2>החודש (${MONTHS[now.getMonth()]})</h2>${statBlock(m)}`:""}
   ${methodBreak(ws,we)}
   ${vatCard()}
