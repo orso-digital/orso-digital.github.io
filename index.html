@@ -1724,7 +1724,7 @@ ${n?"":`   <div class="scanbox" id="scanBox">
    </div>
 `}
    <div class="grid g2"><div><label for="nSin">ספק</label><div class="combo"><input id="nSin" autocomplete="off" placeholder="בחר או הקלד שם" value="${esc((S.suppliers.find(x=>x.id===nd.supplierId)||{}).name||"")}" oninput="supType(this.value)" onblur="setTimeout(()=>supList(false),180)"><button type="button" class="combo-arr" aria-label="רשימת הספקים" onmousedown="event.preventDefault()" onclick="supList(!document.getElementById('nSlist').classList.contains('open'),true)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div id="nSlist" class="combo-list" role="listbox"></div></div><div id="nSsug" class="sup-sug"></div></div>
-   <div><label>תאריך</label><input id="nD" type="date" value="${nd.date}"></div></div>
+   <div><label>תאריך</label><input id="nD" type="date" value="${nd.date}" onchange="this.classList.toggle('unc',!this.value);updTot()"></div></div>
    <label>מספר תעודה (לא חובה)</label><input id="nNo" value="${esc(nd.no||"")}">
    <div id="lines" style="margin-top:14px"></div>`,
    `<button class="btn-p" onclick="saveNote('${id||""}')">שמירה</button><button onclick="dlg.close()">ביטול</button>${n?`<button class="btn-x" style="margin-inline-start:auto;color:var(--red)" onclick="delNote('${id}')">מחיקה</button>`:""}`);
@@ -1809,6 +1809,7 @@ function supSugg(){const box=document.getElementById("nSsug"),inp=document.getEl
 function supOptions(){return S.suppliers.map(s=>`<option value="${s.id}" ${s.id===nd.supplierId?"selected":""}>${esc(s.name)}</option>`).join("")+`<option value="__new" ${nd.supplierId==="__new"?"selected":""}>+ ספק חדש…</option>`}
 function supNewToggle(){const i=document.getElementById("nSnew");if(i)i.style.display=nd.supplierId==="__new"?"block":"none"}
 function saveNote(id){
+  if(!v("nD")){const de=document.getElementById("nD");de.classList.add("unc");de.scrollIntoView({block:"center"});return toast("נא למלא את תאריך התעודה",1)}
   {const nm=v("nSin").trim();if(!nm)return toast("נא לבחור ספק או להקליד שם של ספק חדש",1);
     const ex=supByName(nm);if(ex)nd.supplierId=ex.id;else{const ns={id:uid(),name:nm,phone:"",prices:{}};S.suppliers.push(ns);nd.supplierId=ns.id}}
   delete nd._newSup;
@@ -2187,9 +2188,11 @@ function applyScan(d,thumb){
   if(d.supplier){d.supplier=String(d.supplier).trim();const m=(supByName(d.supplier)||{}).name||(S.suppliers.find(x=>supSame(x.name,d.supplier))||{}).name||bestMatch(d.supplier,S.suppliers.map(x=>x.name),true);
     if(m){nd.supplierId=S.suppliers.find(x=>x.name===m).id;if(supKey(m)!==supKey(d.supplier))warn.unshift(`הספק "${d.supplier}" הותאם לספק הקיים "${m}". אם זה לא נכון, תקן.`)}
     else{nd.supplierId="";newSup=d.supplier}}
-  if(d.date&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)){nd.date=d.date;
-    const diff=Math.round((new Date(d.date)-new Date(today()))/864e5);
-    if(diff>3||diff<-45)warn.unshift(`התאריך בתעודה הוא ${d.date.split("-").reverse().join(".")}, ${diff>0?"בעתיד":"לפני יותר מחודש"}. התעודה תיכנס לחודש של התאריך הזה ולא לחודש הנוכחי. אם זו טעות, תקן את התאריך למטה.`)}
+  // תאריך חסר, או רחוק מהיום (יותר מ-45 יום אחורה או 3 ימים קדימה): נשאר ריק למילוי ידני
+  {const ok=/^\d{4}-\d{2}-\d{2}$/.test(d.date||""),diff=ok?Math.round((new Date(d.date)-new Date(today()))/864e5):NaN;
+    if(diff<=3&&diff>=-45)nd.date=d.date;
+    else{nd.date="";if(!isNaN(diff))d.uncertain.unshift(`הסורק קרא תאריך ${d.date.split("-").reverse().join(".")}, וזה רחוק מהיום. בדוק בתעודה ומלא את התאריך ידנית`);
+      else if(!d.uncertain.some(u=>String(u).includes("תאריך")))d.uncertain.unshift("התאריך לא ברור, מלא ידנית")}}
   if(d.note_number)nd.no=String(d.note_number);
   const sup=S.suppliers.find(x=>x.id===nd.supplierId)||{prices:{}};
   const known=[...new Set([...Object.keys(sup.prices||{}),...allItemNames()])];
@@ -2229,7 +2232,7 @@ function applyScan(d,thumb){
    if(items.length&&d.total&&Math.abs(tt-d.total)>Math.max(1,d.total*.01))warn.push(`הסכום שחושב ${money(tt)} שונה מהסה״כ בתעודה ${money(d.total)}. כדאי לבדוק את הפריטים ואת בחירת המע״מ.`)}
   // רענון השדות בחלון
   const si=document.getElementById("nSin");if(si){si.value=(S.suppliers.find(x=>x.id===nd.supplierId)||{}).name||newSup;supSugg()}
-  document.getElementById("nD").value=nd.date;document.getElementById("nNo").value=nd.no||"";
+  {const de=document.getElementById("nD");de.value=nd.date;de.classList.toggle("unc",!nd.date)}document.getElementById("nNo").value=nd.no||"";
   drawLines();
   document.getElementById("scanOut").innerHTML=`<div class="scan-ok">${thumb?`<img src="${thumb}" alt="התעודה שנסרקה" onclick="this.classList.toggle('big')">`:""}
     <div><b>נקרא אוטומטית: ${items.length?items.length+" פריטים":"סכום כולל"}</b><div class="muted" style="font-size:13px">${unclear.length?"שדות שלא היו ברורים נשארו ריקים ומסומנים באדום.":"בדוק את הפרטים למטה ותקן אם צריך, ואז שמור."}</div>
