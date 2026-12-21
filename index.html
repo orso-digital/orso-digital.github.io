@@ -53,6 +53,8 @@ nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--surfa
 nav.tabs button{flex:1;border:0;background:none;padding:9px 2px 8px;font:inherit;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border-radius:0}
 nav.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs button.on{color:var(--brand);font-weight:600}
+nav.tabs button{position:relative}
+.tab-badge{position:absolute;top:2px;inset-inline-end:calc(50% - 24px);min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#d98aa5;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.18);pointer-events:none}
 nav.tabs button.on svg{stroke-width:2.1}
 main{max-width:1040px;margin:0 auto;padding:18px 16px 150px}
 .pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:2px 2px 14px}
@@ -806,12 +808,17 @@ let ui={period:"week",pMonth:"",pYear:0,cFrom:"",cTo:"",week:weekStart(today()),
   noteF:{status:"open",supplier:""},
   g:{aFrom:addDays(today(),-30),aTo:today(),bFrom:addDays(today(),-395),bTo:addDays(today(),-365),supplier:""}};
 
+function clubBadgeCount(){try{return upcoming(CL().days).filter(u=>!CL().sent[u.sentKey]&&u.c.consent&&phoneOk(u.c.phone)).length}catch(e){return 0}}
 function renderTabs(){
   const nav=document.getElementById("tabs");
   if(!nav.querySelector("button[data-tab]")){
     nav.innerHTML='<span class="lg-pill" aria-hidden="true"></span>'+TABS.map(([k,l])=>`<button data-tab="${k}">${ICONS[TICON[k]]}<span>${l}</span></button>`).join("");
   }
   nav.querySelectorAll("button[data-tab]").forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});
+  const cb=nav.querySelector('button[data-tab="club"]');
+  if(cb){const n=clubBadgeCount();let bd=cb.querySelector(".tab-badge");
+    if(n>0){if(!bd){bd=document.createElement("span");bd.className="tab-badge";cb.appendChild(bd)}bd.textContent=n}
+    else if(bd)bd.remove()}
   movePill();requestAnimationFrame(()=>movePill());
 }
 /* הגלולה של הלשונית הפעילה מחליקה בין הלשוניות, כמו בסרגל של iOS */
