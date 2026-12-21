@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הצטרפות למועדון הלקוחות — הפרח בגני</title>
+<style>
+  body { font-family:'Frank Ruhl Libre',Georgia,serif; margin:0; padding:28px 20px;
+         background:#eef3ea; color:#243528; min-height:100vh; }
+  .wrap { max-width:430px; margin:auto; }
+  .kicker { text-align:center; letter-spacing:4px; font-size:11px; color:#7d9179; }
+  h1 { text-align:center; font-size:30px; font-weight:500; margin:6px 0 2px; }
+  .rule { width:48px; height:1px; background:#7d9179; margin:16px auto; }
+  .sub { text-align:center; color:#6b7d6b; font-size:15px; margin-bottom:18px; line-height:1.6; }
+  .card { background:#f7f9f5; border:1px solid #dfe5dc; border-radius:4px; padding:24px 22px; }
+  label { display:block; font-size:14px; color:#4a6b4f; margin:14px 0 6px; }
+  input[type=text], input[type=tel], input[type=date] {
+    width:100%; box-sizing:border-box; padding:12px 14px; font-size:16px;
+    border:1px solid #cfdcc9; border-radius:10px; background:#fff; color:#243528;
+    font-family:inherit; text-align:right; direction:rtl; min-height:48px;
+    -webkit-appearance:none; appearance:none; }
+  input[type=date] { display:block; }
+  input[type=date]::-webkit-date-and-time-value { text-align:right; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .grid2 > div { min-width:0; }
+  input:focus { outline:none; border-color:#d98aa5; }
+  .consent { display:flex; gap:10px; align-items:flex-start; margin-top:18px;
+             font-size:14.5px; line-height:1.5; color:#243528; }
+  .consent input { width:20px; height:20px; margin-top:2px; accent-color:#4a6b4f; }
+  button { width:100%; margin-top:20px; padding:14px; font-size:17px; font-family:inherit;
+           background:#4a6b4f; color:#fff; border:none; border-radius:12px; cursor:pointer; }
+  button:disabled { opacity:.55; }
+  .err { color:#b04a6e; text-align:center; margin-top:12px; font-size:14.5px; min-height:20px; }
+  .done { text-align:center; padding:10px 0; }
+  .done h2 { font-weight:500; font-size:24px; margin:8px 0; }
+  .done p { color:#6b7d6b; line-height:1.7; }
+  .leaf { text-align:center; margin-bottom:6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">מועדון לקוחות</div>
+  <h1>הפרח בגני</h1>
+  <div class="rule"></div>
+  <div class="sub">מצטרפים למועדון ומקבלים כרטיסיית ניקוב אישית:<br>כל קנייה ניקוב, בעשירית מתנה מהחנות.</div>
+
+  <div class="card" id="formCard">
+    <label for="fName">שם מלא *</label>
+    <input type="text" id="fName" autocomplete="name" placeholder="למשל: דנה לוי">
+
+    <label for="fPhone">טלפון נייד *</label>
+    <input type="tel" id="fPhone" autocomplete="tel" inputmode="tel" placeholder="050-0000000">
+
+    <div class="grid2">
+      <div>
+        <label for="fBirthday">יום הולדת</label>
+        <input type="date" id="fBirthday">
+      </div>
+      <div>
+        <label for="fAnniversary">יום נישואין</label>
+        <input type="date" id="fAnniversary">
+      </div>
+    </div>
+
+    <label for="fPartnerName">שם בן/בת הזוג</label>
+    <input type="text" id="fPartnerName" placeholder="לא חובה">
+
+    <label for="fPartnerBirthday">יום הולדת בן/בת הזוג</label>
+    <input type="date" id="fPartnerBirthday">
+
+    <label class="consent">
+      <input type="checkbox" id="fConsent">
+      <span>אני מסכים/ה לקבל הודעות וואטסאפ מהפרח בגני (ברכות, הטבות וכרטיסיית הניקוב שלי). אפשר להסיר בכל עת.</span>
+    </label>
+
+    <button id="submitBtn" type="button">הצטרפות למועדון</button>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="card done" id="doneCard" style="display:none">
+    <div class="leaf">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#4a6b4f" stroke-width="1.4" stroke-linecap="round">
+        <path d="M12 21 C12 14 12 8 12 3"/><path d="M12 10 C9 10 6.5 8 6 4.5 C9.5 5 12 7 12 10"/>
+        <path d="M12 14 C15 14 17.5 12 18 8.5 C14.5 9 12 11 12 14"/>
+      </svg>
+    </div>
+    <h2>ברוכים הבאים למועדון</h2>
+    <p>הפרטים נקלטו. הכרטיסייה האישית שלכם תישלח אליכם בוואטסאפ מהחנות.<br>כל קנייה ניקוב — בעשירית מתנה.</p>
+  </div>
+</div>
+
+<script type="module">
+  const firebaseConfig = {
+    apiKey: "AIzaSyBxr2pJROTBewNaUcRvmzdxQfMjNjCa_ZA",
+    authDomain: "haperach-begani.firebaseapp.com",
+    projectId: "haperach-begani",
+    storageBucket: "haperach-begani.firebasestorage.app",
+    messagingSenderId: "734936242091",
+    appId: "1:734936242091:web:8d67b6f0693641119964ee",
+  };
+
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+  import { getFirestore, collection, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+  const db = getFirestore(initializeApp(firebaseConfig));
+  const $ = id => document.getElementById(id);
+  const err = $('err');
+
+  $('submitBtn').addEventListener('click', async () => {
+    err.textContent = '';
+    const name = $('fName').value.trim();
+    const phone = $('fPhone').value.replace(/[^\d+]/g, '');
+    if (!name) { err.textContent = 'נא למלא שם מלא.'; return; }
+    if (phone.replace(/\D/g, '').length < 9) { err.textContent = 'נא למלא מספר טלפון תקין.'; return; }
+    if (!$('fConsent').checked) { err.textContent = 'כדי להצטרף יש לאשר קבלת הודעות.'; return; }
+
+    const btn = $('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'שולח…';
+    try {
+      await addDoc(collection(db, 'joinRequests'), {
+        name,
+        phone,
+        birthday: $('fBirthday').value || '',
+        anniversary: $('fAnniversary').value || '',
+        partnerName: $('fPartnerName').value.trim(),
+        partnerBirthday: $('fPartnerBirthday').value || '',
+        consent: true,
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      });
+      $('formCard').style.display = 'none';
+      $('doneCard').style.display = 'block';
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = 'הצטרפות למועדון';
+      err.textContent = 'משהו השתבש בשליחה. נסו שוב, או פנו לצוות החנות.';
+    }
+  });
+</script>
+</body>
+</html>
