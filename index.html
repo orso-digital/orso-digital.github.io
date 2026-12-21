@@ -1342,7 +1342,7 @@ function clubReminders(){
   const up=upcoming(CL().days).filter(u=>!CL().sent[u.sentKey]);if(!up.length)return "";
   return `<h2>תזכורות מהמועדון</h2><div class="card list">${up.slice(0,4).map(clubRow).join("")}
    ${up.length>4?`<div class="it click" onclick="tab='club';render()"><div class="main"><div class="t">ועוד ${up.length-4} תאריכים קרובים…</div></div></div>`:""}</div>`}
-function vClub(){
+function vClub(){maybeImportJoins();
   const c=CL(),L=arr("customers"),up=upcoming(c.days),ok=L.filter(x=>x.consent).length;
   const list=L.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","he"));
   const nextOf=x=>{const ds=custDates(x).map(e=>({e,n:nextOcc(e.date,today())})).sort((a,b)=>a.n.localeCompare(b.n))[0];return ds?ds.e.label+" · "+fmtD(ds.n):"אין תאריכים"};
@@ -1371,7 +1371,8 @@ function custDialog(id){
    <label>תאריכים חשובים נוספים</label><div id="cuDates"></div><button class="btn-s" onclick="ui.cd.push({label:'',date:''});drawCD()">+ תאריך</button>
    <label for="cuNote">הערות (לא חובה)</label><input id="cuNote" value="${esc(c&&c.note||"")}" placeholder="למשל: אוהבת פרחים לבנים">
    <label class="vatchk"><input type="checkbox" id="cuOK" ${c&&c.consent?"checked":""}> הלקוח הסכים לקבל הודעות בוואטסאפ</label>
-      ${c?`<div style="margin-top:14px;padding:12px;border:1px solid var(--line,#e3e8e3);border-radius:14px">
+      ${c?(syncCard(c),""):""}
+   ${c?`<div style="margin-top:14px;padding:12px;border:1px solid var(--line,#e3e8e3);border-radius:14px">
      <div style="font-weight:700;margin-bottom:4px">כרטיסיית ניקוב: ${c.punchCount||0} מתוך 10${(c.punchCount||0)>=10?" — מגיעה מתנה":""}</div>
      <div class="muted" style="font-size:12.5px;margin-bottom:10px">כל קנייה ניקוב אחד, בעשירית מתנה מהחנות.${c.giftsRedeemed?` מומשו עד היום: ${c.giftsRedeemed}.`:""}</div>
      <div class="row" style="gap:8px;flex-wrap:wrap">
@@ -1398,6 +1399,8 @@ function punchRedeem(id){const c=arr("customers").find(x=>x.id===id);if(!c||(c.p
 function punchLink(id){return location.origin+location.pathname.replace(/[^/]*$/,"")+"card.html?id="+id}
 function punchSendWa(id){const c=arr("customers").find(x=>x.id===id);if(!c)return;if(!phoneOk(c.phone))return toast("אין מספר טלפון תקין");syncCard(c);const t="שלום "+(c.name||"").trim().split(/\s+/)[0]+", זו כרטיסיית הניקוב האישית שלך מהפרח בגני: "+punchLink(id)+" שמרי את הקישור והראי את הקוד בקופה בכל קנייה. כל קנייה ניקוב, בעשירית מתנה.";window.open(waLink(c.phone,t),"_blank")}
 function punchCopy(id){const c=arr("customers").find(x=>x.id===id);if(c)syncCard(c);navigator.clipboard&&navigator.clipboard.writeText(punchLink(id));toast("הקישור הועתק")}
+let lastJoinCheck=0;
+async function maybeImportJoins(){const now=Date.now();if(now-lastJoinCheck<60000)return;lastJoinCheck=now;try{const snap=await firebase.firestore().collection("joinRequests").where("status","==","pending").get();if(snap.empty)return;let added=0;const custs=arr("customers");for(const doc of snap.docs){const r=doc.data();const digits=(r.phone||"").replace(/\D/g,"");const exists=digits.length>=9&&custs.some(c=>(c.phone||"").replace(/\D/g,"").endsWith(digits.slice(-9)));if(!exists&&r.name){const c={id:uid(),since:today(),name:r.name,phone:r.phone,birthday:r.birthday||"",anniversary:r.anniversary||"",partnerName:r.partnerName||"",partnerBirthday:r.partnerBirthday||"",dates:[],note:"הצטרף/ה דרך קוד QR בחנות",consent:!!r.consent,consentAt:today(),punchCount:0,giftsRedeemed:0,punchHistory:[]};custs.push(c);syncCard(c);added++}await doc.ref.update({status:"done",processedAt:new Date().toISOString()})}if(added){save();render();toast("הצטרפו "+added+" חברי מועדון חדשים מה-QR")}}catch(e){}}
 function saveCust(id){
   const name=v("cuN").trim(),phone=v("cuP").trim();if(!name)return toast("נא למלא שם");
   if(phone&&!phoneOk(phone))return toast("מספר הטלפון לא תקין");
