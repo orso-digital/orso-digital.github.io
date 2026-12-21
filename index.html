@@ -1377,7 +1377,7 @@ function custDialog(id){
    <div class="grid g2"><div><label for="cuPN">שם בן/בת הזוג</label><input id="cuPN" value="${esc(c&&c.partnerName||"")}"></div><div><label for="cuPB">יום הולדת בן/בת הזוג</label><input id="cuPB" type="date" value="${c&&c.partnerBirthday||""}"></div></div>
    <label>תאריכים חשובים נוספים</label><div id="cuDates"></div><button class="btn-s" onclick="ui.cd.push({label:'',date:''});drawCD()">+ תאריך</button>
    <label for="cuNote">הערות (לא חובה)</label><input id="cuNote" value="${esc(c&&c.note||"")}" placeholder="למשל: אוהבת פרחים לבנים">
-   <label class="vatchk"><input type="checkbox" id="cuOK" ${c&&c.consent?"checked":""}> הלקוח הסכים לקבל הודעות בוואטסאפ</label>
+   <label class="vatchk"><input type="checkbox" id="cuOK" checked> הלקוח הסכים לקבל הודעות בוואטסאפ</label>
       ${c?(syncCard(c),""):""}
    ${c?`<div style="margin-top:14px;padding:12px;border:1px solid var(--line,#e3e8e3);border-radius:14px">
      <div style="font-weight:700;margin-bottom:4px">כרטיסיית ניקוב: ${c.punchCount||0} מתוך 10${(c.punchCount||0)>=10?" — מגיעה מתנה":""}</div>
