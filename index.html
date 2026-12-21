@@ -1371,12 +1371,33 @@ function custDialog(id){
    <label>תאריכים חשובים נוספים</label><div id="cuDates"></div><button class="btn-s" onclick="ui.cd.push({label:'',date:''});drawCD()">+ תאריך</button>
    <label for="cuNote">הערות (לא חובה)</label><input id="cuNote" value="${esc(c&&c.note||"")}" placeholder="למשל: אוהבת פרחים לבנים">
    <label class="vatchk"><input type="checkbox" id="cuOK" ${c&&c.consent?"checked":""}> הלקוח הסכים לקבל הודעות בוואטסאפ</label>
-   ${c&&c.consent&&c.consentAt?`<div class="muted" style="font-size:12px">אישר בתאריך ${fmtD(c.consentAt)}</div>`:""}`,
+      ${c?`<div style="margin-top:14px;padding:12px;border:1px solid var(--line,#e3e8e3);border-radius:14px">
+     <div style="font-weight:700;margin-bottom:4px">כרטיסיית ניקוב: ${c.punchCount||0} מתוך 10${(c.punchCount||0)>=10?" — מגיעה מתנה":""}</div>
+     <div class="muted" style="font-size:12.5px;margin-bottom:10px">כל קנייה ניקוב אחד, בעשירית מתנה מהחנות.${c.giftsRedeemed?` מומשו עד היום: ${c.giftsRedeemed}.`:""}</div>
+     <div class="row" style="gap:8px;flex-wrap:wrap">
+       <button class="btn-p" onclick="punchAdd('${id}')">הוסף ניקוב</button>
+       <button onclick="punchUndo('${id}')">בטל ניקוב</button>
+       <button onclick="punchRedeem('${id}')">מימוש מתנה</button>
+     </div>
+     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
+       <button class="btn-g" onclick="punchSendWa('${id}')">שלח כרטיסייה בוואטסאפ</button>
+       <button onclick="punchCopy('${id}')">העתק קישור</button>
+     </div>
+   </div>`:""}
+${c&&c.consent&&c.consentAt?`<div class="muted" style="font-size:12px">אישר בתאריך ${fmtD(c.consentAt)}</div>`:""}`,
    `<button class="btn-p" onclick="saveCust('${id||""}')">שמירה</button><button onclick="dlg.close()">ביטול</button>${c?`<button class="btn-x" style="margin-inline-start:auto;color:var(--red)" onclick="delCust('${id}')">מחיקה</button>`:""}`);
   drawCD();
 }
 function drawCD(){const el=document.getElementById("cuDates");if(!el)return;
   el.innerHTML=ui.cd.map((d,i)=>`<div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:nowrap"><input placeholder="למשל: יום הולדת לבת" style="flex:1.3;min-width:0" value="${esc(d.label)}" oninput="ui.cd[${i}].label=this.value"><input type="date" style="flex:1;min-width:0" value="${d.date}" onchange="ui.cd[${i}].date=this.value"><button class="btn-x" aria-label="הסרה" onclick="ui.cd.splice(${i},1);drawCD()">✕</button></div>`).join("")}
+/* ---------- כרטיסיית ניקוב ---------- */
+function syncCard(c){try{firebase.firestore().doc("cards/"+c.id).set({name:c.name||"",punchCount:c.punchCount||0,giftReady:(c.punchCount||0)>=10,giftsRedeemed:c.giftsRedeemed||0,updatedAt:new Date().toISOString()})}catch(e){}}
+function punchAdd(id){const c=arr("customers").find(x=>x.id===id);if(!c)return;if((c.punchCount||0)>=10)return toast("הכרטיסייה מלאה — קודם מממשים מתנה");c.punchCount=(c.punchCount||0)+1;c.punchHistory=[...(c.punchHistory||[]),{at:today(),by:FB.phone||""}];save();syncCard(c);custDialog(id);toast("נוסף ניקוב: "+c.punchCount+" מתוך 10")}
+function punchUndo(id){const c=arr("customers").find(x=>x.id===id);if(!c||!(c.punchCount>0))return;c.punchCount--;save();syncCard(c);custDialog(id);toast("הניקוב בוטל: "+c.punchCount+" מתוך 10")}
+function punchRedeem(id){const c=arr("customers").find(x=>x.id===id);if(!c||(c.punchCount||0)<10)return toast("הכרטיסייה עדיין לא מלאה");c.punchCount=0;c.giftsRedeemed=(c.giftsRedeemed||0)+1;c.punchHistory=[...(c.punchHistory||[]),{at:today(),type:"gift-redeemed",by:FB.phone||""}];save();syncCard(c);custDialog(id);toast("המתנה מומשה, הכרטיסייה התאפסה")}
+function punchLink(id){return location.origin+location.pathname.replace(/[^/]*$/,"")+"card.html?id="+id}
+function punchSendWa(id){const c=arr("customers").find(x=>x.id===id);if(!c)return;if(!phoneOk(c.phone))return toast("אין מספר טלפון תקין");syncCard(c);const t="שלום "+(c.name||"").trim().split(/\s+/)[0]+", זו כרטיסיית הניקוב האישית שלך מהפרח בגני: "+punchLink(id)+" שמרי את הקישור והראי את הקוד בקופה בכל קנייה. כל קנייה ניקוב, בעשירית מתנה.";window.open(waLink(c.phone,t),"_blank")}
+function punchCopy(id){const c=arr("customers").find(x=>x.id===id);if(c)syncCard(c);navigator.clipboard&&navigator.clipboard.writeText(punchLink(id));toast("הקישור הועתק")}
 function saveCust(id){
   const name=v("cuN").trim(),phone=v("cuP").trim();if(!name)return toast("נא למלא שם");
   if(phone&&!phoneOk(phone))return toast("מספר הטלפון לא תקין");
