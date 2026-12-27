@@ -38,6 +38,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
 .num,.amt,.stat .v,td.n{font-variant-numeric:tabular-nums}
+.stat .more-l{font-size:12px;margin-top:4px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:520px){.lst{grid-template-columns:1fr 1fr!important}.lst .stat.net{grid-column:1/-1}}
 /* מבנה */
 .shell{min-height:100%}
 header.top{position:sticky;top:0;z-index:5;background:var(--brand);color:var(--brand-ink);padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left));display:flex;align-items:center;gap:12px}
@@ -93,7 +95,7 @@ h3{font-size:15px;font-weight:600;margin:0 0 8px}
 .stat .l{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:7px;font-weight:500}
 .stat .ic{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:var(--surface-2)}
 .stat .ic svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.stat .v{font-family:var(--f-display);font-size:22px;font-weight:600;margin-top:8px;direction:ltr;text-align:right;letter-spacing:-.02em}
+.stat .v{font-family:var(--f-display);font-size:22px;font-weight:600;margin-top:8px;direction:ltr;text-align:right;letter-spacing:-.02em;white-space:nowrap;overflow:hidden}
 .stat.in::before{background:var(--green)}.stat.in .ic{background:var(--green-bg);color:var(--green)}.stat.in .v{color:var(--green)}
 .stat.out::before{background:var(--red2)}.stat.out .ic{background:var(--red-bg);color:var(--red2)}.stat.out .v{color:var(--red2)}
 .stat.net{background:var(--brand);border-color:var(--brand);color:#fff}
@@ -875,18 +877,22 @@ let _firstPaint=0;const toTop=()=>{try{window.scrollTo(0,0);document.documentEle
 addEventListener("pageshow",toTop);addEventListener("load",()=>{toTop();setTimeout(toTop,150)});
 function render(){if(_firstPaint<3){_firstPaint++;requestAnimationFrame(toTop)}renderTabs();if(!FB.cfg||FB.ref){document.getElementById("fab").style.display="";document.body.classList.remove("no-fab")}const a=document.getElementById("app");
   document.getElementById("hdate").textContent=new Date().toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-  a.innerHTML=`<div class="pagehead"><div><h2>${PH[tab][0]}</h2><div class="sub">${PH[tab][1]}</div></div></div>`+({home:vHome,ledger:vLedger,suppliers:vSuppliers,goods:vGoods,events:vEvents,club:vClub,settings:vSettings})[tab]();}
+  a.innerHTML=`<div class="pagehead"><div><h2>${PH[tab][0]}</h2><div class="sub">${PH[tab][1]}</div></div></div>`+({home:vHome,ledger:vLedger,suppliers:vSuppliers,goods:vGoods,events:vEvents,club:vClub,settings:vSettings})[tab]();fitStats();}
 
 
 const EI={ok:'<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',list:'<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',truck:'<svg viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>',doc:'<svg viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',flower:'<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="2.5"/><path d="M12 11.5V21M12 17c-2-2-4-2-5-1"/></svg>',cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'};
 function emptyState(ic,title,desc,action){return `<div class="empty-state"><div class="es-ic">${EI[ic]}</div><div class="es-t">${title}</div>${desc?`<div class="es-d">${desc}</div>`:""}${action||""}</div>`}
 function skeleton(){return `<div class="sk-wrap" aria-busy="true" aria-label="טוען"><div class="sk" style="width:40%;height:26px"></div><div class="sk" style="width:60%;height:14px"></div><div class="grid g4" style="margin-top:14px">${'<div class="sk" style="height:92px;border-radius:20px"></div>'.repeat(4)}</div><div class="sk" style="height:180px;border-radius:20px;margin-top:14px"></div></div>`}
+
+/* מקטין את הגופן של סכום בכרטיס כשהוא לא נכנס, במקום לחתוך אותו */
+function fitStats(){requestAnimationFrame(()=>document.querySelectorAll(".stat .v").forEach(el=>{el.style.fontSize="";let f=parseFloat(getComputedStyle(el).fontSize)||22;while(el.scrollWidth>el.clientWidth+1&&f>11){f-=1;el.style.fontSize=f+"px"}}))}
+addEventListener("resize",()=>fitStats());
 /* ============ סקירה ============ */
 const SI={in:'<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',out:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>',buy:'<svg viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/></svg>',net:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>'};
 function st(cls,ic,l,v,vc){return `<div class="stat ${cls}"><div class="l"><span class="ic">${SI[ic]}</span>${l}</div><div class="v ${vc||""}">${v}</div></div>`}
 function statBlock(s){
   return `<div class="grid g4">
-${st("in","in","הכנסות",money(s.inc))}${st("out","buy","קניות מספקים",money(s.buy))}${st("out","out","הוצאות",money(s.fixed+s.other))}${st("net","net","נשאר נטו",sMoney(s.net),s.net>=0?"":"neg")}</div>`;
+${st("in","in","הכנסות",money(s.inc))}<div class="stat out click" role="button" tabindex="0" onclick="openGoods()" onkeydown="if(event.key==='Enter')openGoods()" style="cursor:pointer"><div class="l"><span class="ic">${SI.buy}</span>קניות מספקים</div><div class="v">${money(s.buy)}</div><div class="more-l">פירוט לפי ספק ›</div></div>${st("out","out","הוצאות",money(s.fixed+s.other))}${st("net","net","נשאר נטו",sMoney(s.net),s.net>=0?"":"neg")}</div>`;
 }
 function pct(a,b){if(!b)return a?"חדש":"—";const p=(a-b)/Math.abs(b)*100;return (p>=0?"▲ ":"▼ ")+Math.abs(p).toFixed(0)+"%"}
 function onboard(){
@@ -894,6 +900,11 @@ function onboard(){
   return `<div class="onboard"><h3>ברוך הבא, בוא נתחיל</h3><div class="muted" style="font-size:13.5px">שלושה צעדים וכל המספרים כבר יתחילו להופיע כאן.</div>
    <ol><li>הוסף את הספקים ואת המחירון של כל אחד</li><li>הגדר הוצאות קבועות: שכירות, פנסיה וכו׳</li><li>הזן תעודות משלוח והכנסות</li></ol>
    <div class="row"><button class="btn-p" onclick="tab='suppliers';render();supplierDialog()">+ ספק ראשון</button><button onclick="tab='settings';render();fixedDialog()">+ הוצאה קבועה</button></div></div>`}
+
+/* לחיצה על "קניות מספקים": פותח את דוח הסחורה לפי ספקים לאותה תקופה */
+function openGoods(){const p=ui.period||"week",[a]=periodRange(),g=GR();
+  if(p==="week"){g.mode="week";g.week=a}else if(p==="month"){g.mode="month";g.month=a.slice(0,8)+"01"}else{const [x,y]=periodRange();g.mode="custom";g.from=x;g.to=y}
+  tab="goods";render();scrollTo(0,0)}
 /* בחירת תקופה בסקירה: שבוע, חודש, שנה או טווח תאריכים חופשי */
 function periodRange(){
   const p=ui.period||"week";
@@ -1014,6 +1025,9 @@ function vLedger(){
   if(f.cat)rows=rows.filter(r=>r.cat===f.cat);
   if(f.q){const q=f.q.trim();rows=rows.filter(r=>(r.desc||"").includes(q)||(r.cat||"").includes(q))}
   const inc=rows.filter(r=>r.type==="income").reduce((a,r)=>a+r.amount,0),exp=rows.filter(r=>r.type==="expense").reduce((a,r)=>a+r.amount,0);
+  const showOpen=f.type!=="income"&&!f.method&&(!f.cat||f.cat==="תשלום לספק")&&!f.q;
+  const openN=showOpen?S.notes.filter(n=>n.status!=="paid"&&n.date>=(f.from||"0000-01-01")&&n.date<=(f.to||"9999-12-31")&&(!f.supplier||n.supplierId===f.supplier)).sort((a,b)=>b.date.localeCompare(a.date)):[];
+  const openT=r2(openN.reduce((a,n)=>a+noteTotal(n),0));
   const cats=[...new Set([...INCOME_KINDS,...EXP_CATS,"הוצאה קבועה","תשלום לספק"])];
   return `
   <div class="row" style="gap:8px;margin-bottom:12px"><button class="btn-g" style="flex:1" onclick="txDialog('income')">+ הכנסה</button><button class="btn-r" style="flex:1" onclick="txDialog('expense')">+ הוצאה</button></div>
@@ -1030,8 +1044,12 @@ function vLedger(){
     <label>חיפוש בתיאור</label><input value="${esc(f.q)}" onchange="ui.f.q=this.value;render()">
     <div class="row" style="margin-top:8px;gap:6px">${[["השבוע",weekStart(today()),today()],["החודש",today().slice(0,8)+"01",today()],["השנה",today().slice(0,4)+"-01-01",today()]].map(([l,a,b])=>`<button class="btn-s" onclick="ui.f.from='${a}';ui.f.to='${b}';render()">${l}</button>`).join("")}<button class="btn-s btn-x" onclick="ui.f={type:'all',method:'',supplier:'',cat:'',from:addDays(today(),-30),to:today(),q:''};render()">ניקוי סינון</button></div>
   </div>
-  <div class="grid g4" style="grid-template-columns:repeat(3,1fr)">
+  <div class="grid g4 lst" style="grid-template-columns:repeat(3,1fr)">
 ${st("in","in","נכנס"+(f.method?" ב"+f.method:""),money(inc))}${st("out","out","יצא"+(f.method?" ב"+f.method:""),money(exp))}${st("net","net","מאזן",sMoney(inc-exp),inc-exp>=0?"":"neg")}</div>
+  ${openN.length?`<div class="card" style="margin-top:12px;border-inline-start:3px solid var(--red2)"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><div><div style="font-weight:700">תעודות שעוד לא סומנו כשולמו</div><div class="muted" style="font-size:12.5px">${openN.length} תעודות משלוח מהתקופה הזו שעוד לא שולמו, ולכן לא נכללות ב״יצא״.</div></div><div class="amt neg" style="white-space:nowrap">${money(openT)}</div></div>
+   <div class="muted" style="font-size:13px;margin-top:8px">סה״כ כולל התעודות האלה: <b>${money(r2(exp+openT))}</b></div>
+   <button class="btn-s" style="margin-top:10px" onclick="ui.openNotes=!ui.openNotes;render()">${ui.openNotes?"הסתרת התעודות":"הצגת התעודות"}</button>
+   ${ui.openNotes?`<div class="list" style="margin-top:8px">${openN.map(n=>`<div class="it click" onclick="noteDialog('${n.id}')"><span class="av out">${SI.buy}</span><div class="main"><div class="t">${esc(supName(n.supplierId))}${n.no?" · תעודה "+esc(n.no):""}</div><div class="s">${fmtD(n.date)} · טרם שולם</div></div><span class="amt neg">${money(noteTotal(n))}</span></div>`).join("")}</div>`:""}</div>`:""}
   <div class="card list" style="margin-top:12px">${rows.length?rows.map(r=>`<div ${r.virtual?"":`onclick="txDialog('${r.type}','${r.id}')"`} class="it ${r.virtual?"":"click"}">
      <span class="av ${r.type==="income"?"in":"out"}">${r.type==="income"?SI.in:SI.out}</span>
      <div class="main"><div class="t">${esc(r.desc||r.cat)}</div><div class="s">${fmtD(r.date)} · ${esc(r.method||"—")} · ${esc(r.cat||"")}${r.virtual?(r.fixedId?" · אוטומטי":" · מתעודה"):""}</div></div>
@@ -1223,7 +1241,7 @@ async function xlsxReady(){if(!window.XLSX)await loadScript("https://cdnjs.cloud
 
 /* ---------- 1. דוח סחורה לפי ספקים (שבועי / חודשי) ---------- */
 function GR(){return ui.gr||(ui.gr={mode:"week",week:weekStart(today()),month:thisMonth()})}
-function grRange(){const g=GR();return g.mode==="week"?[g.week,addDays(g.week,6)]:monthRange(g.month)}
+function grRange(){const g=GR();if(g.mode==="custom")return [g.from||thisMonth(),g.to||today()];return g.mode==="week"?[g.week,addDays(g.week,6)]:monthRange(g.month)}
 function grShift(dir){const g=GR();if(g.mode==="week")g.week=addDays(g.week,7*dir);else g.month=shiftMonth(g.month,dir);render()}
 function grNow(){const g=GR();g.week=weekStart(today());g.month=thisMonth();render()}
 function grSupName(id){return id==="_"?"ללא ספק":supName(id)}
@@ -1255,9 +1273,10 @@ function vGoodsReport(){
   const tot=D.reduce((x,o)=>x+o.total,0),nN=D.reduce((x,o)=>x+o.notes,0);
   const isNow=g.mode==="week"?g.week===weekStart(today()):g.month===thisMonth();
   const lab=g.mode==="week"?(isNow?"השבוע · ":"")+fmtD(a)+" – "+fmtD(b):monthLabel(g.month);
+  const cust=g.mode==="custom";
   return `<h2>דוח סחורה לפי ספקים</h2>
-  <div class="seg" style="margin-bottom:10px"><button class="${g.mode==="week"?"on":""}" style="flex:1" onclick="GR().mode='week';render()">שבועי</button><button class="${g.mode==="month"?"on":""}" style="flex:1" onclick="GR().mode='month';render()">חודשי</button></div>
-  ${navBar(lab,"grShift(-1)","grShift(1)",isNow,"grNow()")}
+  <div class="seg" style="margin-bottom:10px"><button class="${g.mode==="week"?"on":""}" style="flex:1" onclick="GR().mode='week';render()">שבועי</button><button class="${g.mode==="month"?"on":""}" style="flex:1" onclick="GR().mode='month';render()">חודשי</button><button class="${cust?"on":""}" style="flex:1" onclick="const g=GR();if(!g.from){g.from=thisMonth();g.to=today()}g.mode='custom';render()">תאריכים</button></div>
+  ${cust?`<div class="card" style="padding:12px 14px"><div class="grid g2"><div><label for="grF">מתאריך</label><input id="grF" type="date" value="${a}" onchange="GR().from=this.value;render()"></div><div><label for="grT">עד תאריך</label><input id="grT" type="date" value="${b}" onchange="GR().to=this.value;render()"></div></div></div>`:navBar(lab,"grShift(-1)","grShift(1)",isNow,"grNow()")}
   <div class="grid g2" style="margin-bottom:14px">${st("out","buy","סה״כ סחורה",money(tot))}${st("","net","ספקים · תעודות",D.length+" · "+nN)}</div>
   ${D.length?D.map(o=>`<div class="card">
     <div class="row between" style="align-items:flex-start;flex-wrap:nowrap"><div><div style="font-weight:700;font-size:16px">${esc(grSupName(o.id))}</div>
