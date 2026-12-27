@@ -870,7 +870,7 @@ addEventListener("resize",()=>movePill());
 document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b){tab=b.dataset.tab;render();window.scrollTo(0,0)}});
 document.getElementById("fab").onclick=()=>quickAdd();
 
-const PH={home:["סקירה","מה נכנס, מה יצא ומה נשאר"],ledger:["הכנסות והוצאות","סינון לפי אמצעי תשלום, ספק ותאריכים"],suppliers:["ספקים ותעודות משלוח","מחירונים, תעודות פתוחות ותשלומים"],goods:["מעקב סחורה","דוח לפי ספקים, מחשבון לענף והשוואת תקופות"],events:["חגים ואירועים","סיכום, עובדים, השוואת ספקים ולקחים לכל חג"],club:["מועדון לקוחות","ימי הולדת, תאריכים חשובים והודעות בוואטסאפ"],settings:["עובדים, קבועות והגדרות","מקדמות לעובדים, הוצאות קבועות, מע״מ וגיבוי"]};
+const PH={home:["סקירה","מה נכנס, מה יצא ומה נשאר"],ledger:["הכנסות והוצאות","סינון לפי אמצעי תשלום, ספק ותאריכים"],suppliers:["ספקים ותעודות משלוח","מחירונים, תעודות פתוחות ותשלומים"],goods:["מעקב סחורה","מחשבון עלות לענף והשוואת תקופות"],events:["חגים ואירועים","סיכום, עובדים, השוואת ספקים ולקחים לכל חג"],club:["מועדון לקוחות","ימי הולדת, תאריכים חשובים והודעות בוואטסאפ"],settings:["עובדים, קבועות והגדרות","מקדמות לעובדים, הוצאות קבועות, מע״מ וגיבוי"]};
 // פתיחה תמיד מראש הדף (גם אחרי רענון ואחרי טעינת הנתונים)
 try{history.scrollRestoration="manual"}catch(_){}
 let _firstPaint=0;const toTop=()=>{try{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}catch(_){}};
@@ -901,10 +901,10 @@ function onboard(){
    <ol><li>הוסף את הספקים ואת המחירון של כל אחד</li><li>הגדר הוצאות קבועות: שכירות, פנסיה וכו׳</li><li>הזן תעודות משלוח והכנסות</li></ol>
    <div class="row"><button class="btn-p" onclick="tab='suppliers';render();supplierDialog()">+ ספק ראשון</button><button onclick="tab='settings';render();fixedDialog()">+ הוצאה קבועה</button></div></div>`}
 
-/* לחיצה על "קניות מספקים": פותח את דוח הסחורה לפי ספקים לאותה תקופה */
-function openGoods(){const p=ui.period||"week",[a]=periodRange(),g=GR();
-  if(p==="week"){g.mode="week";g.week=a}else if(p==="month"){g.mode="month";g.month=a.slice(0,8)+"01"}else{const [x,y]=periodRange();g.mode="custom";g.from=x;g.to=y}
-  tab="goods";render();scrollTo(0,0)}
+/* לחיצה על "קניות מספקים": פותח בלשונית ספקים את הקניות לפי ספק לאותה תקופה */
+function openGoods(){const p=ui.period||"week",[a,b]=periodRange(),g=GR();
+  if(p==="week"){g.mode="week";g.week=a}else if(p==="month"){g.mode="month";g.month=a.slice(0,8)+"01"}else{g.mode="custom";g.from=a;g.to=b}
+  tab="suppliers";render();scrollTo(0,0)}
 /* בחירת תקופה בסקירה: שבוע, חודש, שנה או טווח תאריכים חופשי */
 function periodRange(){
   const p=ui.period||"week";
@@ -1067,6 +1067,7 @@ function vSuppliers(){
   return `
   <div class="row" style="margin-bottom:12px"><button class="btn-p" style="flex:1" onclick="noteDialog()">+ תעודת משלוח</button><button style="flex:1" onclick="supplierDialog()">+ ספק חדש</button></div>
   ${vDups()}
+  ${vGoodsReport()}
   ${vDebts()}
   <h2>ספקים</h2>
   <div class="card list">${S.suppliers.length?S.suppliers.map(s=>{const o=S.notes.filter(n=>n.supplierId===s.id&&n.status!=="paid");const d=o.reduce((a,n)=>a+noteTotal(n),0);
@@ -1084,7 +1085,7 @@ function vSuppliers(){
 }
 
 /* ============ סחורה / כמויות ============ */
-function vGoods(){return vGoodsReport()+vFlowerCalc()+`<h2>השוואת תקופות</h2>`+vGoodsCmp()}
+function vGoods(){return vFlowerCalc()+`<h2>השוואת תקופות</h2>`+vGoodsCmp()}
 function vGoodsCmp(){
   const g=ui.g;const A=qtyByItem(g.aFrom,g.aTo,g.supplier),B=qtyByItem(g.bFrom,g.bTo,g.supplier);
   const names=[...new Set([...Object.keys(A),...Object.keys(B)])].sort((x,y)=>((A[y]||{}).qty||0)-((A[x]||{}).qty||0));
@@ -1274,10 +1275,10 @@ function vGoodsReport(){
   const isNow=g.mode==="week"?g.week===weekStart(today()):g.month===thisMonth();
   const lab=g.mode==="week"?(isNow?"השבוע · ":"")+fmtD(a)+" – "+fmtD(b):monthLabel(g.month);
   const cust=g.mode==="custom";
-  return `<h2>דוח סחורה לפי ספקים</h2>
+  return `<h2>קניות לפי ספקים</h2>
   <div class="seg" style="margin-bottom:10px"><button class="${g.mode==="week"?"on":""}" style="flex:1" onclick="GR().mode='week';render()">שבועי</button><button class="${g.mode==="month"?"on":""}" style="flex:1" onclick="GR().mode='month';render()">חודשי</button><button class="${cust?"on":""}" style="flex:1" onclick="const g=GR();if(!g.from){g.from=thisMonth();g.to=today()}g.mode='custom';render()">תאריכים</button></div>
   ${cust?`<div class="card" style="padding:12px 14px"><div class="grid g2"><div><label for="grF">מתאריך</label><input id="grF" type="date" value="${a}" onchange="GR().from=this.value;render()"></div><div><label for="grT">עד תאריך</label><input id="grT" type="date" value="${b}" onchange="GR().to=this.value;render()"></div></div></div>`:navBar(lab,"grShift(-1)","grShift(1)",isNow,"grNow()")}
-  <div class="grid g2" style="margin-bottom:14px">${st("out","buy","סה״כ סחורה",money(tot))}${st("","net","ספקים · תעודות",D.length+" · "+nN)}</div>
+  <div class="grid g2" style="margin-bottom:14px">${st("out","buy","סה״כ קניות",money(tot))}<div class="stat"><div class="l"><span class="ic">${SI.net}</span>ספקים ותעודות</div><div class="v" style="font-size:20px;direction:rtl">${D.length} ספקים</div><div class="muted" style="font-size:13px;margin-top:2px">${nN} תעודות משלוח</div></div></div>
   ${D.length?D.map(o=>`<div class="card">
     <div class="row between" style="align-items:flex-start;flex-wrap:nowrap"><div><div style="font-weight:700;font-size:16px">${esc(grSupName(o.id))}</div>
       <div class="muted" style="font-size:12.5px">${o.notes} תעודות${o.types?` · ${o.types} סוגי פרחים · ${o.qty.toLocaleString("he-IL")} חבילות`:""}</div></div>
@@ -1528,7 +1529,7 @@ function vStaff(){
 /* ---------- 6. תוספות למסך הסקירה ---------- */
 function homeExtras(){
   let h="";const ws=weekStart(today()),G=grData(ws,addDays(ws,6));
-  if(G.length)h+=`<h2>סחורה השבוע לפי ספקים</h2><div class="card list click" onclick="tab='goods';GR().mode='week';GR().week=weekStart(today());render()">${G.slice(0,5).map(o=>`<div class="it"><span class="av sup">${SI.buy}</span><div class="main"><div class="t">${esc(grSupName(o.id))}</div><div class="s">${o.notes} תעודות${o.types?` · ${o.types} סוגי פרחים`:""}</div></div><span class="amt neg">${money(o.total)}</span></div>`).join("")}
+  if(G.length)h+=`<h2>קניות השבוע לפי ספקים</h2><div class="card list click" onclick="tab='suppliers';GR().mode='week';GR().week=weekStart(today());render();scrollTo(0,0)">${G.slice(0,5).map(o=>`<div class="it"><span class="av sup">${SI.buy}</span><div class="main"><div class="t">${esc(grSupName(o.id))}</div><div class="s">${o.notes} תעודות${o.types?` · ${o.types} סוגי פרחים`:""}</div></div><span class="amt neg">${money(o.total)}</span></div>`).join("")}
    <div class="it total"><div class="main"><div class="t">סה״כ השבוע</div></div><span class="amt neg">${money(G.reduce((a,o)=>a+o.total,0))}</span></div></div>`;
   if(arr("staff").length){const R=staffRows(thisMonth()),mT=R.reduce((x,r)=>x+r.monT,0),open=R.reduce((x,r)=>x+r.open,0);
     h+=`<h2>מקדמות לעובדים</h2><div class="card click" onclick="tab='settings';ui.am=thisMonth();render()"><div class="tbl"><table>
