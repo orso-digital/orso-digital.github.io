@@ -990,7 +990,6 @@ function vHome(){
   const yrs=[];for(let i=now.getFullYear();i>=now.getFullYear()-5;i--)yrs.push(i);
   return `
   ${onboard()}
-  ${clubReminders()}
   ${periodBar()}
   ${statBlock(s)}
   ${isWk&&s.fixed?`<p class="muted" style="font-size:12.5px;margin:8px 2px 0">בהוצאות כלול החלק השבועי של ההוצאות הקבועות: ${money(s.fixed)} (רבע מהסכום החודשי).</p>`:""}
