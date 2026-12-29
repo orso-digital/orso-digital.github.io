@@ -875,7 +875,7 @@ const PH={home:["סקירה","מה נכנס, מה יצא ומה נשאר"],ledge
 try{history.scrollRestoration="manual"}catch(_){}
 let _firstPaint=0;const toTop=()=>{try{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}catch(_){}};
 addEventListener("pageshow",toTop);addEventListener("load",()=>{toTop();setTimeout(toTop,150)});
-function render(){if(_firstPaint<3){_firstPaint++;requestAnimationFrame(toTop)}renderTabs();if(!FB.cfg||FB.ref){document.getElementById("fab").style.display="";document.body.classList.remove("no-fab")}const a=document.getElementById("app");
+function render(){setTimeout(maybeImportJoins,0);if(_firstPaint<3){_firstPaint++;requestAnimationFrame(toTop)}renderTabs();if(!FB.cfg||FB.ref){document.getElementById("fab").style.display="";document.body.classList.remove("no-fab")}const a=document.getElementById("app");
   document.getElementById("hdate").textContent=new Date().toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
   a.innerHTML=`<div class="pagehead"><div><h2>${PH[tab][0]}</h2><div class="sub">${PH[tab][1]}</div></div></div>`+({home:vHome,ledger:vLedger,suppliers:vSuppliers,goods:vGoods,events:vEvents,club:vClub,settings:vSettings})[tab]();fitStats();}
 
@@ -1421,7 +1421,10 @@ const _cu=document.getElementById("cuOK");if(_cu)_cu.checked=true;
 function drawCD(){const el=document.getElementById("cuDates");if(!el)return;
   el.innerHTML=ui.cd.map((d,i)=>`<div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:nowrap"><input placeholder="למשל: יום הולדת לבת" style="flex:1.3;min-width:0" value="${esc(d.label)}" oninput="ui.cd[${i}].label=this.value"><input type="date" style="flex:1;min-width:0" value="${d.date}" onchange="ui.cd[${i}].date=this.value"><button class="btn-x" aria-label="הסרה" onclick="ui.cd.splice(${i},1);drawCD()">✕</button></div>`).join("")}
 /* ---------- כרטיסיית ניקוב ---------- */
-function syncCard(c){try{firebase.firestore().doc("cards/"+c.id).set({name:c.name||"",punchCount:c.punchCount||0,giftReady:(c.punchCount||0)>=10,giftsRedeemed:c.giftsRedeemed||0,updatedAt:new Date().toISOString()})}catch(e){}}
+const _pk=new Set();async function phoneKey(p){const d=(p||"").replace(/\D/g,"").slice(-9);if(d.length<9)return null;const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("hb-club:"+d));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function markPhone(p,on){try{const k=await phoneKey(p);if(!k||(on&&_pk.has(k)))return;const r=firebase.firestore().doc("clubPhones/"+k);if(on){await r.set({at:new Date().toISOString()});_pk.add(k)}else{await r.delete();_pk.delete(k)}}catch(e){}}
+async function backfillPhones(){try{if(localStorage.getItem("hb-clubPhones-v1"))return;for(const c of arr("customers"))if(c.phone)await markPhone(c.phone,true);localStorage.setItem("hb-clubPhones-v1","1")}catch(e){}}
+function syncCard(c){markPhone(c.phone,true);try{firebase.firestore().doc("cards/"+c.id).set({name:c.name||"",punchCount:c.punchCount||0,giftReady:(c.punchCount||0)>=10,giftsRedeemed:c.giftsRedeemed||0,updatedAt:new Date().toISOString()})}catch(e){}}
 function punchAdd(id){const c=arr("customers").find(x=>x.id===id);if(!c)return;if((c.punchCount||0)>=10)return toast("הכרטיסייה מלאה — קודם מממשים מתנה");c.punchCount=(c.punchCount||0)+1;c.punchHistory=[...(c.punchHistory||[]),{at:today(),by:FB.phone||""}];save();syncCard(c);custDialog(id);toast("נוסף ניקוב: "+c.punchCount+" מתוך 10")}
 function punchUndo(id){const c=arr("customers").find(x=>x.id===id);if(!c||!(c.punchCount>0))return;c.punchCount--;save();syncCard(c);custDialog(id);toast("הניקוב בוטל: "+c.punchCount+" מתוך 10")}
 function punchRedeem(id){const c=arr("customers").find(x=>x.id===id);if(!c||(c.punchCount||0)<10)return toast("הכרטיסייה עדיין לא מלאה");c.punchCount=0;c.giftsRedeemed=(c.giftsRedeemed||0)+1;c.punchHistory=[...(c.punchHistory||[]),{at:today(),type:"gift-redeemed",by:FB.phone||""}];save();syncCard(c);custDialog(id);toast("המתנה מומשה, הכרטיסייה התאפסה")}
@@ -1429,7 +1432,13 @@ function punchLink(id){return location.origin+location.pathname.replace(/[^/]*$/
 function punchSendWa(id){const c=arr("customers").find(x=>x.id===id);if(!c)return;if(!phoneOk(c.phone))return toast("אין מספר טלפון תקין");syncCard(c);const t="שלום "+(c.name||"").trim().split(/\s+/)[0]+", זו כרטיסיית הניקוב האישית שלך מהפרח בגני: "+punchLink(id)+" שמרי את הקישור והראי את הקוד בקופה בכל קנייה. כל קנייה ניקוב, בעשירית מתנה.";window.open(waLink(c.phone,t),"_blank")}
 function punchCopy(id){const c=arr("customers").find(x=>x.id===id);if(c)syncCard(c);navigator.clipboard&&navigator.clipboard.writeText(punchLink(id));toast("הקישור הועתק")}
 let lastJoinCheck=0;
-async function maybeImportJoins(){const now=Date.now();if(now-lastJoinCheck<60000)return;lastJoinCheck=now;try{const snap=await firebase.firestore().collection("joinRequests").where("status","==","pending").get();if(snap.empty)return;let added=0;const custs=arr("customers");for(const doc of snap.docs){const r=doc.data();const digits=(r.phone||"").replace(/\D/g,"");const exists=digits.length>=9&&custs.some(c=>(c.phone||"").replace(/\D/g,"").endsWith(digits.slice(-9)));if(!exists&&r.name){const c={id:uid(),since:today(),name:r.name,phone:r.phone,birthday:r.birthday||"",anniversary:r.anniversary||"",partnerName:r.partnerName||"",partnerBirthday:r.partnerBirthday||"",dates:[],note:"הצטרף/ה דרך קוד QR בחנות",consent:!!r.consent,consentAt:today(),punchCount:0,giftsRedeemed:0,punchHistory:[]};custs.push(c);syncCard(c);added++}await doc.ref.update({status:"done",processedAt:new Date().toISOString()})}if(added){save();render();toast("הצטרפו "+added+" חברי מועדון חדשים מה-QR")}}catch(e){}}
+let joinErrShown=false;
+async function maybeImportJoins(){if(typeof firebase==="undefined"||(FB.cfg&&!FB.ref))return;backfillPhones();const now=Date.now();if(now-lastJoinCheck<60000)return;lastJoinCheck=now;try{const snap=await firebase.firestore().collection("joinRequests").where("status","==","pending").get();if(snap.empty)return;let added=0,updated=0;const custs=arr("customers");for(const doc of snap.docs){const r=doc.data();const digits=(r.phone||"").replace(/\D/g,"");const old=digits.length>=9?custs.find(c=>(c.phone||"").replace(/\D/g,"").endsWith(digits.slice(-9))):null;
+if(old){let ch=false;for(const k of ["birthday","anniversary","partnerName","partnerBirthday"])if(r[k]&&!old[k]){old[k]=r[k];ch=true}if(r.consent&&!old.consent){old.consent=true;old.consentAt=today();ch=true}if(ch){syncCard(old);updated++}}
+else if(r.name){const c={id:uid(),since:today(),name:r.name,phone:r.phone,birthday:r.birthday||"",anniversary:r.anniversary||"",partnerName:r.partnerName||"",partnerBirthday:r.partnerBirthday||"",dates:[],note:"הצטרף/ה דרך טופס המועדון",consent:!!r.consent,consentAt:today(),punchCount:0,giftsRedeemed:0,punchHistory:[]};custs.push(c);syncCard(c);added++}
+await doc.ref.update({status:"done",processedAt:new Date().toISOString(),result:old?"existing":"added"})}
+if(added||updated){save();render();toast((added?"הצטרפו "+added+" חברי מועדון חדשים":"")+(added&&updated?". ":"")+(updated?"עודכנו פרטים של "+updated+" לקוחות שכבר היו במועדון":""),true)}}
+catch(e){lastJoinCheck=0;if(!joinErrShown){joinErrShown=true;toast("לא הצליח למשוך הצטרפויות חדשות למועדון ("+(e&&e.code||"שגיאה")+"). צלם את ההודעה ושלח לי.",true)}}}
 function saveCust(id){
   const name=v("cuN").trim(),phone=v("cuP").trim();if(!name)return toast("נא למלא שם");
   if(phone&&!phoneOk(phone))return toast("מספר הטלפון לא תקין");
@@ -1442,7 +1451,7 @@ function saveCust(id){
   if(old)Object.assign(old,rec);else L.push({id:uid(),since:today(),...rec});
   save();dlg.close();render();toast(old?"הלקוח עודכן":"הלקוח נוסף למועדון");
 }
-async function delCust(id){if(!await ask("למחוק את הלקוח מהמועדון?"))return;S.customers=arr("customers").filter(x=>x.id!==id);save();dlg.close();render()}
+async function delCust(id){if(!await ask("למחוק את הלקוח מהמועדון?"))return;{const g=arr("customers").find(x=>x.id===id);if(g&&g.phone&&!arr("customers").some(x=>x.id!==id&&(x.phone||"").replace(/\D/g,"").slice(-9)===(g.phone||"").replace(/\D/g,"").slice(-9)))markPhone(g.phone,false)}S.customers=arr("customers").filter(x=>x.id!==id);save();dlg.close();render()}
 function waDialog(cid,ekey,next){
   const c=arr("customers").find(x=>x.id===cid);if(!c)return;
   if(!c.consent)return toast("הלקוח לא אישר לקבל הודעות");if(!phoneOk(c.phone))return toast("אין מספר טלפון תקין");

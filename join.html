@@ -116,7 +116,7 @@
   };
 
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-  import { getFirestore, collection, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+  import { getFirestore, collection, addDoc, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
   const db = getFirestore(initializeApp(firebaseConfig));
   const $ = id => document.getElementById(id);
@@ -133,6 +133,12 @@
     const btn = $('submitBtn');
     btn.disabled = true;
     btn.textContent = 'שולח…';
+    // מספר שכבר רשום במועדון: מודיעים ללקוח ולא שולחים שוב. אם הבדיקה לא הצליחה, ממשיכים כרגיל
+    try {
+      const d = phone.replace(/\D/g, '').slice(-9), h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('hb-club:' + d));
+      const key = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
+      if ((await getDoc(doc(db, 'clubPhones', key))).exists()) { btn.disabled = false; btn.textContent = 'הצטרפות למועדון'; err.textContent = 'המספר הזה כבר רשום במועדון. אם צריך לעדכן פרטים, פנו לצוות החנות.'; $('fPhone').focus(); return; }
+    } catch (e) {}
     try {
       await addDoc(collection(db, 'joinRequests'), {
         name,
