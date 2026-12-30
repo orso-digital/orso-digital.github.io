@@ -102,8 +102,8 @@
         <div class="muted" style="text-align:center">${last}</div>`;
 
       // קוד QR עם מזהה החבר — המוכר סורק ומוסיף ניקוב במערכת
-      // הקוד פותח את מערכת החנות עם מזהה הכרטיסייה. רק מי שמחובר למערכת יכול להוסיף ניקוב, לקוח שסורק נעצר במסך הכניסה
-      new QRCode(document.getElementById('qr'), { text: 'https://orso-digital.github.io/?punch=' + encodeURIComponent(memberId), width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+      // הקוד מוביל לדף ניקוב: מכשיר של החנות שמחובר למערכת עובר לניקוב, לקוח רואה רק הסבר
+      new QRCode(document.getElementById('qr'), { text: 'https://orso-digital.github.io/punch.html?id=' + encodeURIComponent(memberId), width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
     }, () => {
       content.innerHTML = '<div class="card err">לא הצלחנו לטעון את הכרטיסייה.<br>נסו שוב בעוד רגע.</div>';
     });

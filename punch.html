@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>הפרח בגני</title>
+<style>
+  body { font-family:'Frank Ruhl Libre',Georgia,serif; margin:0; padding:28px 20px; background:#eef3ea; color:#243528; min-height:100vh; }
+  .wrap { max-width:430px; margin:auto; text-align:center; }
+  .kicker { letter-spacing:4px; font-size:11px; color:#7d9179; }
+  h1 { font-size:30px; font-weight:500; margin:6px 0 2px; }
+  .rule { width:48px; height:1px; background:#7d9179; margin:16px auto; }
+  .card { background:#f7f9f5; border:1px solid #dfe5dc; border-radius:4px; padding:26px 22px; margin-bottom:14px; font-size:17px; line-height:1.6; }
+  .muted { color:#6b7d6b; font-size:14px; }
+  a.btn { display:inline-block; margin-top:14px; padding:12px 22px; border:1px solid #7d9179; color:#243528; text-decoration:none; font-size:15px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">מועדון לקוחות</div>
+  <h1>הפרח בגני</h1>
+  <div class="rule"></div>
+  <div id="out"><div class="card muted">רגע…</div></div>
+</div>
+<script>
+// הקוד שבכרטיסיית הלקוח מוביל לכאן.
+// מכשיר שמחובר למערכת של החנות (בעל העסק או מספר מורשה) עובר למסך הניקוב.
+// כל אחד אחר, כולל הלקוח עצמו, רואה רק הסבר קצר, בלי המערכת ובלי מסך כניסה.
+(async () => {
+  const id = new URLSearchParams(location.search).get('id') || '';
+  const out = document.getElementById('out');
+  const customer = () => {
+    out.innerHTML = '<div class="card">זה הקוד האישי שלך במועדון.<br>מראים אותו בקופה, ואנחנו מוסיפים את הניקוב.</div>' +
+      (id ? '<a class="btn" href="card.html?id=' + encodeURIComponent(id) + '">לכרטיסייה שלי</a>' : '');
+  };
+  if (!id) return customer();
+  const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  const load = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  try { for (const f of ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js']) await load(base + f); }
+  catch (e) { return customer(); }
+  firebase.initializeApp({ apiKey: 'AIzaSyBxr2pJROTBewNaUcRvmzdxQfMjNjCa_ZA', authDomain: 'haperach-begani.firebaseapp.com', projectId: 'haperach-begani' });
+  const OWNER = '972522418556';
+  const timer = setTimeout(customer, 6000);
+  firebase.auth().onAuthStateChanged(async (u) => {
+    clearTimeout(timer);
+    if (!u || !u.email) return customer();
+    const phone = u.email.split('@')[0];
+    let ok = phone === OWNER;
+    if (!ok) { try { const a = await firebase.firestore().doc('config/access').get(); ok = a.exists && (a.data().phones || []).includes(phone); } catch (e) {} }
+    if (ok) location.replace('./?punch=' + encodeURIComponent(id));
+    else customer();
+  });
+})();
+</script>
+</body>
+</html>

@@ -1428,7 +1428,7 @@ function syncCard(c){markPhone(c.phone,true);try{firebase.firestore().doc("cards
 function punchAdd(id){const c=arr("customers").find(x=>x.id===id);if(!c)return;if((c.punchCount||0)>=10)return toast("הכרטיסייה מלאה — קודם מממשים מתנה");c.punchCount=(c.punchCount||0)+1;c.punchHistory=[...(c.punchHistory||[]),{at:today(),by:FB.phone||""}];save();syncCard(c);custDialog(id);toast("נוסף ניקוב: "+c.punchCount+" מתוך 10")}
 function punchUndo(id){const c=arr("customers").find(x=>x.id===id);if(!c||!(c.punchCount>0))return;c.punchCount--;save();syncCard(c);custDialog(id);toast("הניקוב בוטל: "+c.punchCount+" מתוך 10")}
 function punchRedeem(id){const c=arr("customers").find(x=>x.id===id);if(!c||(c.punchCount||0)<10)return toast("הכרטיסייה עדיין לא מלאה");c.punchCount=0;c.giftsRedeemed=(c.giftsRedeemed||0)+1;c.punchHistory=[...(c.punchHistory||[]),{at:today(),type:"gift-redeemed",by:FB.phone||""}];save();syncCard(c);custDialog(id);toast("המתנה מומשה, הכרטיסייה התאפסה")}
-// סריקת הקוד מכרטיסיית הלקוח פותחת את המערכת עם ?punch=מזהה. רק מי שמחובר למערכת (בעל העסק או מספר מורשה) מגיע לכאן, ולקוח שסורק את הקוד של עצמו נעצר במסך הכניסה
+// סריקת הקוד מכרטיסיית הלקוח פותחת את המערכת עם ?punch=מזהה. רק מי שמחובר למערכת (בעל העסק או מספר מורשה) מגיע לכאן, ולקוח שסורק את הקוד נשאר בדף punch.html ולא רואה את המערכת
 function punchScan(){const id=new URLSearchParams(location.search).get("punch");if(!id)return;
   history.replaceState(null,"",location.pathname+location.hash);
   const c=arr("customers").find(x=>x.id===id);
