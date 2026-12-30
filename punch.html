@@ -21,7 +21,7 @@
   <div class="kicker">מועדון לקוחות</div>
   <h1>הפרח בגני</h1>
   <div class="rule"></div>
-  <div id="out"><div class="card muted">רגע…</div></div>
+  <div id="out"></div>
 </div>
 <script>
 // הקוד שבכרטיסיית הלקוח מוביל לכאן.
@@ -30,26 +30,24 @@
 (async () => {
   const id = new URLSearchParams(location.search).get('id') || '';
   const out = document.getElementById('out');
-  const customer = () => {
-    out.innerHTML = '<div class="card">זה הקוד האישי שלך במועדון.<br>מראים אותו בקופה, ואנחנו מוסיפים את הניקוב.</div>' +
-      (id ? '<a class="btn" href="card.html?id=' + encodeURIComponent(id) + '">לכרטיסייה שלי</a>' : '');
-  };
-  if (!id) return customer();
+  const go = () => location.replace('./?punch=' + encodeURIComponent(id));
+  // מכשיר של החנות: המערכת משאירה סימון אחרי כניסה, אז עוברים לניקוב מיד בלי לטעון כלום
+  let staff = false; try { staff = localStorage.getItem('hb-staff') === '1'; } catch (e) {}
+  if (id && staff) return go();
+  out.innerHTML = '<div class="card">זה הקוד האישי שלך במועדון.<br>מראים אותו בקופה, ואנחנו מוסיפים את הניקוב.</div>' +
+    (id ? '<a class="btn" href="card.html?id=' + encodeURIComponent(id) + '">לכרטיסייה שלי</a>' : '');
+  if (!id) return;
+  // בדיקה שקטה ברקע, למכשיר של החנות שעוד אין בו סימון
   const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
-  const load = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-  try { for (const f of ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js']) await load(base + f); }
-  catch (e) { return customer(); }
+  const load = (src) => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  try { await load(base + 'firebase-app-compat.js'); await Promise.all([load(base + 'firebase-auth-compat.js'), load(base + 'firebase-firestore-compat.js')]); } catch (e) { return; }
   firebase.initializeApp({ apiKey: 'AIzaSyBxr2pJROTBewNaUcRvmzdxQfMjNjCa_ZA', authDomain: 'haperach-begani.firebaseapp.com', projectId: 'haperach-begani' });
-  const OWNER = '972522418556';
-  const timer = setTimeout(customer, 6000);
   firebase.auth().onAuthStateChanged(async (u) => {
-    clearTimeout(timer);
-    if (!u || !u.email) return customer();
+    if (!u || !u.email) return;
     const phone = u.email.split('@')[0];
-    let ok = phone === OWNER;
+    let ok = phone === '972522418556';
     if (!ok) { try { const a = await firebase.firestore().doc('config/access').get(); ok = a.exists && (a.data().phones || []).includes(phone); } catch (e) {} }
-    if (ok) location.replace('./?punch=' + encodeURIComponent(id));
-    else customer();
+    if (ok) go();
   });
 })();
 </script>

@@ -1973,7 +1973,7 @@ function phoneEmail(p){return normPhone(p)+"@phone.flowershop"}
 async function fbStart(){
   document.getElementById("app").innerHTML=skeleton();
   const base="https://www.gstatic.com/firebasejs/10.12.2/";
-  try{for(const f of ["firebase-app-compat.js","firebase-auth-compat.js","firebase-firestore-compat.js"])await loadScript(base+f)}
+  try{await loadScript(base+"firebase-app-compat.js");await Promise.all(["firebase-auth-compat.js","firebase-firestore-compat.js"].map(f=>loadScript(base+f)))}
   catch(e){document.getElementById("app").innerHTML=`<div class="card empty">אין חיבור לאינטרנט. בדוק את החיבור ורענן את הדף.</div>`;return}
   firebase.initializeApp(FIREBASE_CONFIG);
   firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
@@ -2004,7 +2004,7 @@ async function logout(){if(!await ask("להתנתק מהמערכת?"))return;awa
 let fbUnsub=null;
 async function onAuth(u){
   if(fbUnsub){fbUnsub();fbUnsub=null}
-  if(!u){FB.ref=null;S={suppliers:[],notes:[],tx:[],fixed:[],periods:[]};return loginView()}
+  if(!u){try{localStorage.removeItem("hb-staff")}catch(e){}FB.ref=null;S={suppliers:[],notes:[],tx:[],fixed:[],periods:[]};return loginView()}
   FB.phone=u.email.split("@")[0];FB.owner=FB.phone===normPhone(OWNER_PHONE);
   const fs=firebase.firestore();
   try{const a=await fs.doc("config/access").get();FB.access=a.exists?a.data():{phones:[]}}catch(e){FB.access={phones:[]}}
@@ -2012,7 +2012,7 @@ async function onAuth(u){
     loginView(`למספר ${prettyPhone(FB.phone)} אין הרשאה. בקש מבעל העסק להוסיף אותו, ואז היכנס שוב.`);
     return firebase.auth().signOut().then(()=>loginView(`למספר ${prettyPhone(FB.phone)} אין הרשאה. בקש מבעל העסק להוסיף אותו, ואז היכנס שוב.`));
   }
-  document.body.classList.remove("is-login");document.getElementById("tabs").style.display="";document.getElementById("fab").style.display="";
+  try{localStorage.setItem("hb-staff","1")}catch(e){}document.body.classList.remove("is-login");document.getElementById("tabs").style.display="";document.getElementById("fab").style.display="";
   FB.ref=fs.doc("shops/main");setTimeout(vatAutoCheck,5000);
   let first=true;
   fbUnsub=FB.ref.onSnapshot(snap=>{
@@ -2022,7 +2022,7 @@ async function onAuth(u){
       if(!first&&d.by!==FB.phone)toast("הנתונים עודכנו ממכשיר אחר");}
     else if(first&&!d){ // פעם ראשונה: העלאת נתונים שכבר נשמרו במכשיר
       loadLocal();if(S.notes.length+S.tx.length+S.suppliers.length)save();}
-    const wasFirst=first;first=false;setSync("מסונכרן");render();if(wasFirst)setTimeout(punchScan,300);
+    const wasFirst=first;first=false;setSync("מסונכרן");render();if(wasFirst)punchScan();
   },err=>{setSync("אין גישה לנתונים");toast("אין גישה לנתונים. בדוק הרשאות.")});
 }
 async function addPhone(){const p=normPhone(v("newPhone"));if(p.length<11)return toast("מספר לא תקין");
