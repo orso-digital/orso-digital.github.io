@@ -97,12 +97,13 @@
         <div class="card">
           <div class="muted">הקוד האישי שלי — מראים בקופה</div>
           <div id="qr"></div>
-          <div class="muted">סורקים ומקבלים ניקוב</div>
+          <div class="muted">בעל העסק סורק ומוסיף ניקוב</div>
         </div>
         <div class="muted" style="text-align:center">${last}</div>`;
 
       // קוד QR עם מזהה החבר — המוכר סורק ומוסיף ניקוב במערכת
-      new QRCode(document.getElementById('qr'), { text: memberId, width: 160, height: 160 });
+      // הקוד פותח את מערכת החנות עם מזהה הכרטיסייה. רק מי שמחובר למערכת יכול להוסיף ניקוב, לקוח שסורק נעצר במסך הכניסה
+      new QRCode(document.getElementById('qr'), { text: 'https://orso-digital.github.io/?punch=' + encodeURIComponent(memberId), width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
     }, () => {
       content.innerHTML = '<div class="card err">לא הצלחנו לטעון את הכרטיסייה.<br>נסו שוב בעוד רגע.</div>';
     });
